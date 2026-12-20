@@ -4,9 +4,10 @@ Studio 2.0 is in draft review on `feat/studio-2.0`. The source includes all eigh
 
 ## Test results
 
-- **Package and runtime:** 40 tests passed on Windows with Node.js v20.20.2 and v24.24.0. The suite checks portable manifests and references, installs all packages in disposable client layouts, verifies generated worker definitions and model settings, and checks retained bootstrap and specialist conflicts.
+- **Package and runtime:** 41 tests passed on Windows with Node.js v20.20.2 and v24.24.0. The suite checks portable manifests and references, installs all packages in disposable client layouts, verifies generated worker definitions and model settings, and checks retained bootstrap and specialist conflicts.
 - **Legacy rollout:** Replayed setup with the 1.x runner from commit `658b4fb`. Updated it with 2.0, previewed generated guidance, then applied the reviewed profile and Director migration. Verified stale-token refusal, customized-prompt preservation, history, backup bytes, unsupported-schema refusal and directory confinement in the automated tests.
 - **Dashboard:** Served an isolated manual studio. In the Codex in-app browser, switched between legacy and newer runs, checked evidence failed alongside completed work, filtered to a worker, and opened and canceled the add-worker dialog at a 390-pixel viewport. No horizontal overflow was observed. Also confirmed the separate decision and dependency labels in the final dashboard. API checks cover legacy arguments that resemble flags.
+- **Portraits and names:** Reviewed all 32 revised tiles enlarged and at desk size, and checked the PNG for unique, connected sprites with transparent gutters and hard alpha edges. A 32-worker dashboard fixture rendered every portrait at 36 × 44 CSS pixels. At 390 pixels wide, rerolled a name and saved the suggested worker. The 160-name pool skips normalized roster names and the current entry.
 - **Review:** Independent standards and specification reviews found compatibility risks in argument parsing, update ordering, migration visibility and reporting. The branch contains regression tests or revised behavior for those findings.
 
 ## Client compatibility

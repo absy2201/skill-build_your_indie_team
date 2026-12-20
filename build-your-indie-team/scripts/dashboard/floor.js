@@ -1,3 +1,5 @@
+import { pickWorkerName } from './worker-names.mjs';
+
 const byId = id => document.getElementById(id);
 const make = (tag, cls, label) => {
   const node = document.createElement(tag);
@@ -299,7 +301,15 @@ byId('add-worker').addEventListener('click', () => {
   const names = [...new Set(snapshot.roles.filter(role => !role.archived).map(role => role.department))];
   byId('departments').replaceChildren(...names.map(name => new Option(name, name)));
   byId('new-error').hidden = true;
+  byId('name-status').textContent = '';
   byId('worker-dialog').showModal();
+});
+byId('random-name').addEventListener('click', () => {
+  const input = byId('new-name');
+  const name = pickWorkerName([...snapshot.roles.map(role => role.name), input.value]);
+  if (name) input.value = name;
+  byId('name-status').textContent = name ? '' : 'No other unused names are available.';
+  input.focus();
 });
 byId('cancel-worker').addEventListener('click', () => byId('worker-dialog').close());
 byId('worker-form').addEventListener('submit', async event => {

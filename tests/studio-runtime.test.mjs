@@ -7,6 +7,7 @@ import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { test } from 'node:test';
 import { methodSkills } from '../build-your-indie-team/scripts/suite.mjs';
+import { pickWorkerName, workerNames } from '../build-your-indie-team/scripts/dashboard/worker-names.mjs';
 
 const distribution = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const runner = join(distribution, 'build-your-indie-team', 'scripts', 'studio.mjs');
@@ -21,6 +22,15 @@ const brief = {
         claude: { model: 'sonnet', effort: 'medium' }, grok: { model: 'grok-fixture', effort: 'low' } } },
   ],
 };
+
+test('worker name pool is unique and random selection excludes roster names and the current entry', () => {
+  assert.ok(workerNames.length >= 128);
+  assert.equal(new Set(workerNames.map(name => name.trim().normalize('NFC').toLowerCase())).size, workerNames.length);
+  assert.ok(workerNames.every(name => name.trim() === name && name.length > 0));
+  assert.equal(pickWorkerName([' AARAV ', 'ada'], () => 0), 'Adele');
+  assert.equal(pickWorkerName(['ZEV'], () => 0.999), 'Suki');
+  assert.equal(pickWorkerName(workerNames, () => 0), undefined);
+});
 
 async function fixture(t) {
   const root = await mkdtemp(join(tmpdir(), 'indie-studio-test-'));
@@ -254,6 +264,10 @@ test('dashboard serves old and new reports without treating completed work as pa
     exit.then(code => { throw new Error('Dashboard exited: ' + code); }),
   ]);
   assert.match(await (await fetch(url)).text(), /run-workflow/);
+  const names = await fetch(url + '/worker-names.mjs');
+  assert.equal(names.status, 200);
+  assert.match(names.headers.get('content-type'), /javascript/);
+  assert.match(await names.text(), /export function pickWorkerName/);
   const current = await (await fetch(url + '/api/studio?run=' + run)).json();
   const previous = await (await fetch(url + '/api/studio?run=' + legacy)).json();
   assert.deepEqual(current.run.workflow, { methods: ['indie-studio-mode'], depth: 'standard' });

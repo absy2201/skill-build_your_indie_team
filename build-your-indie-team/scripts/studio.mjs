@@ -21,7 +21,7 @@ const stages = ['explore', 'plan', 'produce', 'review', 'verify', 'integrate'];
 const evidenceStates = ['pass', 'fail', 'passed', 'failed', 'blocked', 'not-run', 'not-applicable', 'observed'];
 const decisionStates = ['proposed', 'approved', 'rejected', 'deferred'];
 // Install dependencies before switching the runner that imports them.
-const runtimeFiles = ['suite.mjs', 'dashboard/index.html', 'dashboard/style.css', 'dashboard/floor.js',
+const runtimeFiles = ['suite.mjs', 'dashboard/worker-names.mjs', 'dashboard/index.html', 'dashboard/style.css', 'dashboard/floor.js',
   'dashboard/residents.png', 'dashboard/workstation.webp', 'studio.mjs'];
 const validId = value => typeof value === 'string' && /^[a-z][a-z0-9_-]{0,63}$/.test(value);
 const json = value => JSON.stringify(value, null, 2) + '\n';
@@ -836,6 +836,7 @@ async function runCommand() {
       '/': ['index.html', 'text/html; charset=utf-8'],
       '/style.css': ['style.css', 'text/css; charset=utf-8'],
       '/floor.js': ['floor.js', 'text/javascript; charset=utf-8'],
+      '/worker-names.mjs': ['worker-names.mjs', 'text/javascript; charset=utf-8'],
       '/residents.png': ['residents.png', 'image/png'],
       '/workstation.webp': ['workstation.webp', 'image/webp']
     };

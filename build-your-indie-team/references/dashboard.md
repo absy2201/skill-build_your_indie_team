@@ -34,6 +34,8 @@ The dashboard shows assignment status alongside workflow, evidence, and any deci
 
 Choose **Add worker** and enter a name, role, department, and responsibilities. The dashboard installs the native worker definition and updates `DIRECTOR.md`. Select the desk to see the registered agent ID the Director can delegate to. Removed workers leave the active roster and the Director's delegation list. Their prior reports remain available and **Former workers** allows restoration. A removal does not stop an already-running assignment.
 
+Use **Random name** in the Add worker form to draw from 160 names. It skips names already assigned to active or former workers and the current entry. You can edit the suggestion before saving.
+
 Select a worker and use the client-specific **Model** dropdown. Choose **Inherit or client default** to use the client’s default behavior. **Custom model ID** is available for models outside the dropdown. Saved custom IDs remain selected when you reopen the worker. The dashboard uses model-specific effort choices when the catalog supplies them. Grok Build workers need a specific model to override their effort. Open or refresh the Director session if the client has cached its agent catalog. Set models within your client when using portable prompts.
 
 - Codex reads the most recent usable model cache from `CODEX_HOME` or `~/.codex`. Open Codex to populate the cache if the list is empty. [Codex model catalogs](https://learn.chatgpt.com/docs/app-server#list-models-modellist)

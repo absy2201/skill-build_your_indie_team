@@ -105,10 +105,10 @@ select, input, textarea { color: inherit; background: #171c2a; border: 1px solid
 }
 .room:has(.desk:only-child) .desk { grid-column: 1 / -1; }
 .desk:hover, .desk:focus-visible, .desk.selected { border-color: #d2a970; outline: none; background: #211d31a8; }
-.desk-scene { position: relative; width: min(100%, 114px); aspect-ratio: 54 / 33; image-rendering: pixelated; }
+.desk-scene { position: relative; width: min(100%, 108px); aspect-ratio: 54 / 33; image-rendering: pixelated; }
 .desk canvas { position: absolute; image-rendering: pixelated; }
 .furniture { inset: 0; width: 100%; height: 100%; }
-.portrait { left: 20.37%; bottom: 32%; width: 33.333%; aspect-ratio: 18 / 22; animation: breathe 5.2s steps(1, end) infinite; }
+.portrait { left: clamp(0px, calc(62% - 38px), 20.37%); bottom: 32%; width: 36px; aspect-ratio: 18 / 22; animation: breathe 5.2s steps(1, end) infinite; }
 .desk:nth-child(2n) .portrait { animation-delay: -1.8s; }
 .desk:nth-child(3n) .portrait { animation-delay: -3.2s; }
 .monitor {
@@ -166,6 +166,10 @@ select, input, textarea { color: inherit; background: #171c2a; border: 1px solid
 dialog { width: min(360px, calc(100% - 24px)); color: #edf0f5; border: 1px solid #57617b; background: #23293b; padding: 14px; }
 dialog::backdrop { background: #0b0e19d4; }
 dialog form h2 { margin-bottom: 4px; }
+.worker-name-row { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 6px; }
+.worker-name-row input { min-width: 0; }
+#name-status { color: var(--muted); }
+#name-status:empty { margin: 0; height: 0; }
 dialog textarea { resize: vertical; }
 dialog footer { display: flex; justify-content: flex-end; gap: 6px; margin-top: 5px; }
 #new-error { color: #ffc0b1; }
