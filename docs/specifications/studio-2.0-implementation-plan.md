@@ -96,4 +96,4 @@ Use the existing published `feat/studio-2.0` branch. Main stays unchanged until 
 
 ## 6. Current status and next action
 
-The branch contains all eight first-party skills and the installer, migration, reporting, dashboard and release documentation. The [verification record](../evaluations/studio-2.0-release.md) distinguishes actual client checks from simulated provider layouts and lists the remaining release coverage. The release stays in draft review pending that coverage and user review.
+Studio 2.0 merged into `main` in [PR #2](https://github.com/absy2201/skill-build_your_indie_team/pull/2). The [verification record](../evaluations/studio-2.0-release.md) distinguishes actual client checks from simulated provider layouts and lists the remaining coverage.

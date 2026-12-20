@@ -1,6 +1,6 @@
 # Studio 2.0 verification
 
-Studio 2.0 is in draft review on `feat/studio-2.0`. The source includes all eight skill packages, studio integration, migration and release documentation.
+Studio 2.0 is available from `main` following [PR #2](https://github.com/absy2201/skill-build_your_indie_team/pull/2). This record covers the eight skill packages, studio integration, and migration.
 
 ## Test results
 
@@ -25,4 +25,4 @@ Ran the synthetic balance fixture D02 in three fresh read-only Codex CLI session
 
 All three responses calculated 5 and 8 runs for all wins and 8 and 12 for alternating results. Each left the pacing choice conditional on the user's goal. The direct condition showed the preceding 19- and 29-coin balances, and the routed condition explicitly stated the model and purchase rule. This single fixture establishes no general quality advantage.
 
-The per-skill records cover [Studio Mode](studio-mode-phase-2.md), [Game Design](game-design-phase-3.md), [Art](art-phase-4.md), [Software](software-phase-5.md) and [Validation](validation-phase-6.md). Human playtesting, 3D/DCC and game engine integration, and broader model and platform comparisons remain open. These results establish the tested packaging and runtime behavior. Release approval also requires reviewing the outstanding client coverage.
+The per-skill records cover [Studio Mode](studio-mode-phase-2.md), [Game Design](game-design-phase-3.md), [Art](art-phase-4.md), [Software](software-phase-5.md) and [Validation](validation-phase-6.md). Human playtesting, 3D/DCC and game engine integration, and broader model and platform comparisons remain unverified.
