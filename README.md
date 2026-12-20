@@ -1,47 +1,38 @@
 # Build Your Indie Team
 
-Build a local indie studio with **OpenAI Codex, Claude Code, or Grok Build**. Choose your departments and specialists through a conversation. Each team gets named agents and a compact pixel-art floor with color-coded department rooms, animated work states, and 32 distinct characters. Use it with commercial, open-source, or custom game engines.
+Build a local indie game studio with **OpenAI Codex, Claude Code, or Grok Build**. Studio 2.0 includes eight standalone skills for studio setup, workflow coordination, game design, art, engineering, and validation. Use a skill in conversation or give a team of named workers its own pixel-art dashboard. Bring any game engine.
 
-The default studio has a Director, Gameplay Engineer, Game Client Engineer, Artist, VFX Artist, Sound Designer and Composer, and QA Specialist. Change the roster to match the project.
+[Install](#install-the-skill-suite) · [Use a single skill](#use-a-single-skill) · [Set up a studio](#set-up-a-studio) · [Upgrade an existing studio](#upgrade-an-existing-studio)
 
 ## Install the skill suite
 
-The skill and dashboard are available under the [MIT license](LICENSE). You can [download the ZIP](https://github.com/absy2201/skill-build_your_indie_team/archive/refs/heads/main.zip) without a GitHub account. Extract it, or clone the repository if you have Git.
+1. Install Node.js 20 or newer for the installer, studio setup, and dashboard. Standalone Markdown skills can be used without Node.js.
+2. [Download and extract the ZIP from `main`](https://github.com/absy2201/skill-build_your_indie_team/archive/refs/heads/main.zip), or clone the repository and enter it.
 
-```bash
-git clone https://github.com/absy2201/skill-build_your_indie_team.git
-```
+   ```bash
+   git clone https://github.com/absy2201/skill-build_your_indie_team.git
+   cd skill-build_your_indie_team
+   ```
 
-Each skill is a self-contained folder. Copy any single folder into your client's personal skills directory, including its references, or read its `SKILL.md` directly. The methodology skills work in conversation without Node.js. Use Node.js 20 or newer for the installer, studio setup, and dashboard.
+3. From the folder containing this README, run the installer for your client.
 
-| Client | Personal skills folder | Setup option |
-| --- | --- | --- |
-| [OpenAI Codex](https://developers.openai.com/codex/skills) | `~/.agents/skills/` | `--provider codex` |
-| [Claude Code](https://code.claude.com/docs/en/skills) | `~/.claude/skills/` | `--provider claude` |
-| [Grok Build](https://docs.grok.com/build/agents-window/skills) | `~/.agents/skills/` | `--provider grok` for Agents Window workers |
-| Other assistants | Read the included `SKILL.md` | `--provider manual` |
+   | Client | Command | Default personal skills folder |
+   | --- | --- | --- |
+   | [OpenAI Codex](https://developers.openai.com/codex/skills) | `node build-your-indie-team/scripts/studio.mjs skills install codex` | `~/.agents/skills/` |
+   | [Claude Code](https://code.claude.com/docs/en/skills) | `node build-your-indie-team/scripts/studio.mjs skills install claude` | `~/.claude/skills/` |
+   | [Grok Build](https://docs.grok.com/build/agents-window/skills) | `node build-your-indie-team/scripts/studio.mjs skills install grok` | `~/.agents/skills/` |
 
-Run these from the extracted or cloned repository. Replace `codex` with `claude` or `grok` for that client. The check lists installed and bundled packages separately.
+4. Open a fresh conversation and ask for the skill by name. For studio setup, open the conversation in your game checkout.
 
-```text
-node build-your-indie-team/scripts/studio.mjs skills check codex
-node build-your-indie-team/scripts/studio.mjs skills install codex
-```
+Use `skills check` in place of `skills install` to see which packages are installed and which are bundled. Codex and Grok Build share their default personal skills folder, so a single install there covers both local clients.
 
-The installer skips identical packages, reports an older or customized setup skill as retained, and stops before writing if a specialist package differs. To replace a retained setup skill, review its local changes, move the old folder outside the skill roots as a backup, and rerun installation. Run commands from the updated distribution while retaining the older setup folder.
+The installer skips identical packages. If it reports `build-your-indie-team` as `retained`, the existing setup skill stays in place. Run setup and update commands from the new distribution. To replace a retained setup skill or resolve a specialist conflict, review local changes, move the affected folder outside the client's skills folder as a backup, and rerun the installer.
 
-Codex and both Grok Build surfaces share the default personal skills location. The Grok worker adapter still targets Agents Window. For other clients or Grok Build surfaces without those worker controls, invoke the skills directly or use portable worker prompts. [Grok Build discovery paths](https://docs.grok.com/build/agents-window/skills)
+## Use a single skill
 
-Start a fresh local assistant session and ask for a skill by name. To create a studio, start in the game checkout and invoke `build-your-indie-team`.
+Copy the complete skill folder into your client's skills directory, or ask your assistant to read its `SKILL.md` and linked references. This also works for assistants that can read files directly.
 
-> Use $build-your-indie-team to set up a studio for this project. Help me choose the departments, roles, and names, then install the team and open its dashboard. Keep the setup outside the game repository.
-
-The skill reviews the project and turns your answers into a team brief. Personal Codex agent definitions use a team prefix. The local team folder holds the dashboard, run history, and a `DIRECTOR.md` specific to that project. Use a unique team ID for each project. Setup leaves the target game repository untouched.
-Workers receive the project's applicable architecture, content, and verification guidance. They read the current instructions and return the actual check results to the Director.
-
-For debugging, test-driven development, architecture, and review, we recommend [Matt Pocock's skills suite](https://github.com/mattpocock/skills) as an optional companion. The Director and workers use relevant skills when they are available in the local client. [Setup and client notes](build-your-indie-team/references/codex.md#optional-matt-pocock-skills)
-
-## Skills in Studio 2.0
+> Use indie-game-design to explore three ways an enemy could pursue the player between rooms.
 
 | Skill | Use it to |
 | --- | --- |
@@ -54,47 +45,46 @@ For debugging, test-driven development, architecture, and review, we recommend [
 | [Indie Technical Validation](indie-technical-validation/) | Check builds, runtime behavior, and regressions. |
 | [Indie Experience Validation](indie-experience-validation/) | Review game feel and usability, and plan or analyze human playtests. |
 
-## Use the studio
+## Set up a studio
 
-1. Open the localhost dashboard printed by setup. Pass another port after `serve` to open two projects at once.
-2. Start a local assistant conversation in the game checkout and tell it to act as Director using the team's generated `DIRECTOR.md`. The Director rereads this file before staffing a task.
-3. Give the Director a project task, such as “Have the Gameplay Engineer and QA investigate why a capture sometimes scores twice.” Use the registered agent ID shown on a worker's desk details when assigning work by name.
-4. Use **Add worker** for a new specialist. This writes a client agent definition and adds the worker to `DIRECTOR.md`. If your current client session has cached its agent list, refresh it or start a fresh local session before delegating. The Director's reports populate the run log.
+In a conversation opened in your game checkout, ask the assistant to set up the studio.
 
-Select a worker to save the model and effort used for future delegations. Select the Director to save preferences for the main thread, then apply them in your assistant's model controls. The live Director uses the model and effort selected in its conversation. [Client and model setup](build-your-indie-team/references/codex.md)
+> Use build-your-indie-team to set up a local studio for this project. Help me choose the roles, then install the team and open the dashboard.
 
-## Run setup directly
+Start with a Director alone or choose your departments and workers. Give each project a unique team ID. Setup stores the roster, `DIRECTOR.md`, dashboard, and run history outside the game checkout.
 
-Copy [the example brief](build-your-indie-team/assets/studio.example.json), customize it, and keep it outside the game project. From this repository:
+### Run setup directly
 
-```text
-node build-your-indie-team/scripts/studio.mjs setup PATH_TO_BRIEF.json PATH_TO_GAME_PROJECT --provider codex
-node PATH_TO_GENERATED_TEAM_FOLDER/studio.mjs serve
-```
-
-The dashboard displays updates reported by the Director. It shows department rooms, character and monitor animations, assignments, and run history. Use the assistant's native agent panel to inspect unreported thread activity. [Client and model setup](build-your-indie-team/references/codex.md) · [Dashboard reporting](build-your-indie-team/references/dashboard.md).
-
-Add or remove workers during the project from the floor. Removed workers keep their run history and can be restored. Select a worker to set its model and reasoning effort for future assignments. [Roster controls and CLI](build-your-indie-team/references/dashboard.md#change-the-roster)
-
-## Update an installed studio
-
-Run the latest copy of the skill again for the same game project. It checks for an existing studio and offers to refresh the runner and dashboard when files differ. The update keeps your roster, model selections, Director instructions, and run history. It backs up the files it replaces.
+Copy [the example brief](build-your-indie-team/assets/studio.example.json) outside the game project and customize it. Run these commands from the distribution folder, substituting your paths. Replace `codex` with `claude`, `grok`, or `manual` as needed.
 
 ```text
-node build-your-indie-team/scripts/studio.mjs check PATH_TO_GAME_PROJECT [TEAMS_DIRECTORY]
-node build-your-indie-team/scripts/studio.mjs update PATH_TO_GAME_PROJECT PATH_TO_GENERATED_TEAM_FOLDER
+node build-your-indie-team/scripts/studio.mjs setup "PATH_TO_BRIEF.json" "PATH_TO_GAME_PROJECT" --provider codex
+node "PATH_TO_GENERATED_TEAM_FOLDER/studio.mjs" serve
 ```
 
-Use the team path printed by `check`. Pass `TEAMS_DIRECTORY` if you chose a custom parent folder during setup. Restart the dashboard after applying an update.
+The Grok native worker adapter targets Agents Window. Use `--provider manual` for portable worker prompts where native worker registration is unavailable. Add `--suite-root "PATH_TO_DISTRIBUTION"` to setup if the studio should read methods from an unpacked suite or clone. [Client and model setup](build-your-indie-team/references/codex.md)
 
-To adopt Studio 2.0 guidance in an existing studio, [preview and apply the separate migration](build-your-indie-team/references/upgrading.md). See the [verification record](docs/evaluations/studio-2.0-release.md) and [changelog](CHANGELOG.md) for compatibility evidence and release status.
+### Use the dashboard
+
+1. Open the localhost address printed by `serve`. Pass a different port after `serve` to run multiple studios.
+2. Ask the assistant to act as Director using the generated `DIRECTOR.md`.
+3. Use **Add worker** to expand the roster. **Random name** offers 160 suggestions and skips names used by active or former workers. The floor has 32 character portraits.
+4. Select a worker to set the model and reasoning effort for future assignments. Select a run to see reported workflow, dependencies, evidence, and decisions. Use the client's agent panel for live thread activity. [Dashboard reporting and roster controls](build-your-indie-team/references/dashboard.md)
+
+## Upgrade an existing studio
+
+Download or pull the current `main`, run the suite installer, and [update your studio runtime](build-your-indie-team/references/upgrading.md). The update preserves the roster, models, worker definitions, Director instructions, and history. Migrating generated 1.x Director guidance is a separate optional step with a preview and backup.
+
+## Compatibility and verification
+
+Codex discovered all eight skills in a disposable project. Claude Code and Grok Build passed isolated installation and worker-file checks. Live skill invocation and native worker dispatch in those two clients remain unverified. [Verification record](docs/evaluations/studio-2.0-release.md) · [Changelog](CHANGELOG.md)
+
+Matt Pocock's engineering skills are optional. [Companion skill setup](build-your-indie-team/references/codex.md#optional-matt-pocock-skills)
 
 ## Contribute
 
-Fork the repository and open a pull request against `main`. Bug reports, documentation, client support, and dashboard improvements are welcome. [Fork this repository](https://github.com/absy2201/skill-build_your_indie_team/fork) · [Open an issue](https://github.com/absy2201/skill-build_your_indie_team/issues/new) · [Contribution guide](CONTRIBUTING.md)
+Fork the repository and open a pull request against `main`. [Contribution guide](CONTRIBUTING.md) · [Open an issue](https://github.com/absy2201/skill-build_your_indie_team/issues/new)
 
 ## License
 
-[MIT](LICENSE)
-
-Optional companion [Skills for Real Engineers](https://github.com/mattpocock/skills) by Matt Pocock, copyright © 2026 Matt Pocock, is distributed separately under its [upstream MIT license](https://github.com/mattpocock/skills/blob/main/LICENSE).
+[MIT](LICENSE). Optional companion [Skills for Real Engineers](https://github.com/mattpocock/skills) by Matt Pocock, copyright © 2026 Matt Pocock, is distributed separately under its [upstream MIT license](https://github.com/mattpocock/skills/blob/main/LICENSE).

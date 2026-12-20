@@ -1,6 +1,8 @@
 # Changelog
 
-## Unreleased · Studio 2.0
+## Studio 2.0
+
+Available from `main`. [Installation](README.md#install-the-skill-suite) · [Upgrade guide](build-your-indie-team/references/upgrading.md)
 
 - Added Studio Mode and six independently usable specialist skills for game design, art concept, art production, software development, technical validation, and experience validation.
 - Added installation and discovery using the same skill packages across Codex, Claude Code, and Grok Build. Individual skills and portable prompts remain available for other clients.
