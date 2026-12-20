@@ -4,7 +4,7 @@ import { dirname, isAbsolute, join, relative, resolve, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { createHash, randomUUID } from 'node:crypto';
 import { homedir } from 'node:os';
-import { confinedFile, depthOptions, fileInfo, installedMethods, methodSkills, planInstall } from './suite.mjs';
+import { confinedFile, depthOptions, fileInfo, methodSkills, planInstall, readableSkills, setupSkill } from './suite.mjs';
 
 const source = dirname(fileURLToPath(import.meta.url));
 const [command, ...args] = process.argv.slice(2);
@@ -18,9 +18,11 @@ const mattPocockSkills = 'https://github.com/mattpocock/skills';
 const roomColors = ['violet', 'teal', 'rose', 'blue', 'amber', 'moss', 'plum', 'slate'];
 const states = ['queued', 'running', 'review', 'blocked', 'completed', 'failed', 'cancelled'];
 const stages = ['explore', 'plan', 'produce', 'review', 'verify', 'integrate'];
-const evidenceStates = ['passed', 'failed', 'blocked', 'not-run', 'observed'];
-const runtimeFiles = ['studio.mjs', 'suite.mjs', 'dashboard/index.html', 'dashboard/style.css', 'dashboard/floor.js',
-  'dashboard/residents.png', 'dashboard/workstation.webp'];
+const evidenceStates = ['pass', 'fail', 'passed', 'failed', 'blocked', 'not-run', 'not-applicable', 'observed'];
+const decisionStates = ['proposed', 'approved', 'rejected', 'deferred'];
+// Install dependencies before switching the runner that imports them.
+const runtimeFiles = ['suite.mjs', 'dashboard/index.html', 'dashboard/style.css', 'dashboard/floor.js',
+  'dashboard/residents.png', 'dashboard/workstation.webp', 'studio.mjs'];
 const validId = value => typeof value === 'string' && /^[a-z][a-z0-9_-]{0,63}$/.test(value);
 const json = value => JSON.stringify(value, null, 2) + '\n';
 const parse = async path => JSON.parse(await readFile(path, 'utf8'));
@@ -136,10 +138,12 @@ async function manageSkills(action, provider, distribution) {
   const root = resolve(distribution ?? join(source, '..', '..'));
   const destination = personalSkills(provider);
   if (action === 'check') {
-    const installed = await installedMethods(destination ? [destination] : []);
-    const bundled = await installedMethods([root]);
+    const ids = [setupSkill, ...methodSkills];
+    const installed = await readableSkills(destination ? [destination] : [], ids);
+    const bundled = await readableSkills([root], ids);
     console.log(json({ provider, destination, installed, bundled,
-      missing: methodSkills.filter(id => !installed[id] && !bundled[id]) }).trimEnd());
+      missingInstalled: destination ? ids.filter(id => !installed[id]) : [],
+      missingFromDistribution: ids.filter(id => !bundled[id]) }).trimEnd());
     return;
   }
   required(destination, 'For a manual client, read the desired SKILL.md files from the distribution.');
@@ -148,9 +152,9 @@ async function manageSkills(action, provider, distribution) {
   const lock = join(opened, '.indie-studio-install.lock');
   await writeFile(lock, String(process.pid), { flag: 'wx' });
   try {
-    const { install, existing, changes } = await planInstall(root, opened);
+    const { install, existing, retained, changes } = await planInstall(root, opened);
     await applyChanges(changes, path => confinedFile(opened, path));
-    console.log(json({ provider, destination: opened, installed: install, unchanged: existing }).trimEnd());
+    console.log(json({ provider, destination: opened, installed: install, unchanged: existing, retained }).trimEnd());
   } finally {
     await unlink(lock);
   }
@@ -300,7 +304,7 @@ function director(spec, target, legacy = false) {
     studioCommand('mark RUN_ID ASSIGNMENT_ID ROLE_ID completed "Observed outcome"'),
     studioCommand('finish RUN_ID completed "Integration and verification outcome"'), '',
     ...(methods ? [
-      'Optionally append --method SKILL_ID --depth DEPTH --stage STAGE to start, mark or finish. On assignment reports, --depends-on ASSIGNMENT_ID links an existing assignment. Use --evidence passed|failed|blocked|not-run|observed only for evidence you actually have. An assignment may be completed even when a check failed.', '',
+      'Optionally append --method SKILL_ID --depth DEPTH --stage STAGE to start, mark or finish. On assignment reports, --depends-on ASSIGNMENT_ID links an existing assignment. Use --evidence to report actual check or observation status. Use --decision proposed|approved|rejected|deferred to report an actual user decision or a proposal awaiting the user. An assignment may be completed even when a check failed.', '',
     ] : []),
     'Mark running after a successful spawn. Mark review, blocked, failed or cancelled when observed. Use completed only for a returned result you have checked. You can omit THREAD_ID when unavailable. Report your own assignment using ROLE_ID director or let start and finish supply the Director status.', '',
     'Open the floor with the command below. Activity is based on the reports you send.', '', studioCommand('serve'), ''
@@ -379,10 +383,11 @@ async function checkStudios(projectRoot, studioHome) {
     const spec = await installedStudio(target, root);
     if (!spec) continue;
     const changes = await runtimeChanges(target, root);
-    const found = await installedMethods(methodologyRoots(spec));
+    const found = await readableSkills(methodologyRoots(spec));
+    const migration = await migrationPlan(root, target, undefined, changes.length === 0);
     studios.push({ team: spec.team, provider: spec.provider ?? 'codex', path: target,
       changes: changes.map(({ name }) => name),
-      methodology: { enabled: spec.methodology !== undefined, available: Object.keys(found) } });
+      methodology: { enabled: spec.methodology !== undefined, available: Object.keys(found), migration: migration.status } });
   }
   console.log(json(studios).trimEnd());
 }
@@ -413,7 +418,9 @@ async function updateStudio(projectRoot, teamFolder) {
   console.log('Restart the studio dashboard to use the updated runtime.');
 }
 
-async function migrationPlan(root, target, manifestPath, directorPath) {
+async function migrationPlan(root, target, suiteRoot, runtimeCurrent) {
+  const manifestPath = join(target, 'studio.json');
+  const directorPath = join(target, 'DIRECTOR.md');
   const before = await confinedFile(target, manifestPath);
   const original = await confinedFile(target, directorPath);
   const spec = await installedStudio(target, root);
@@ -424,11 +431,15 @@ async function migrationPlan(root, target, manifestPath, directorPath) {
     return {
       status: 'customized',
       files: [],
-      guidance: 'Keep the local Director and add studio routing guidance manually if desired. With the updated runtime, use the methods command to find readable skill files.',
+      suggestedAddition: 'Use indie-studio-mode when the work benefits from routing. Load the relevant SKILL.md and references from the client catalog or the installed runner’s methods command. When a method or worker is unavailable, work directly within the user’s scope and report any material gap.',
     };
   }
-  if ((await runtimeChanges(target, root)).length) return { status: 'runtime-update-required', files: [] };
-  const next = { ...spec, schemaVersion: 2, methodology: spec.methodology ?? {} };
+  if (!(runtimeCurrent ?? (await runtimeChanges(target, root)).length === 0)) {
+    return { status: 'runtime-update-required', files: [] };
+  }
+  const next = { ...spec, schemaVersion: 2, methodology: {
+    ...spec.methodology, ...(suiteRoot && { suiteRoot }),
+  } };
   validate(next);
   const updated = [Buffer.from(json(next)), Buffer.from(director(next, target))];
   const token = createHash('sha256')
@@ -438,16 +449,24 @@ async function migrationPlan(root, target, manifestPath, directorPath) {
     changes: [[manifestPath, before, updated[0]], [directorPath, original, updated[1]]] };
 }
 
-async function migrateStudio(projectRoot, teamFolder, approval) {
+async function migrateStudio(projectRoot, teamFolder, approval, suitePath) {
   const root = await realpath(projectRoot);
   const requested = resolve(teamFolder);
   required((await fileInfo(requested))?.isDirectory(), 'Choose a regular team directory.');
   const target = await realpath(requested);
   await rejectProjectPath(target, root);
-  const plan = () => migrationPlan(root, target, join(target, 'studio.json'), join(target, 'DIRECTOR.md'));
+  const suiteRoot = suitePath && await realpath(suitePath);
+  if (suiteRoot) {
+    const files = await readableSkills([suiteRoot]);
+    required(files['indie-studio-mode'], 'Choose a suite directory with a readable indie-studio-mode package.');
+  }
+  const plan = () => migrationPlan(root, target, suiteRoot);
   if (!approval) {
     const { changes, ...preview } = await plan();
-    if (changes) preview.director = changes[1][2].toString();
+    if (changes) {
+      preview.profile = JSON.parse(changes[0][2]);
+      preview.director = changes[1][2].toString();
+    }
     console.log(json(preview).trimEnd());
     return;
   }
@@ -522,8 +541,9 @@ async function setup(specPath, root, studioHome, provider, suiteRoot) {
   console.log('Studio installed at ' + target);
   console.log('Director instructions: ' + join(target, 'DIRECTOR.md'));
   console.log(client.folder ? client.title + ' agents: ' + agents : 'Portable worker prompts: ' + agents);
-  const methods = await installedMethods(methodologyRoots(spec));
-  if (!methods['indie-studio-mode']) console.log('Studio methods unavailable. Install the skill suite or continue with direct work.');
+  const methods = await readableSkills(methodologyRoots(spec));
+  const missing = methodSkills.filter(id => !methods[id]);
+  if (missing.length) console.log('Methods unavailable: ' + missing.join(', ') + '. Install the skill suite or continue with direct work.');
   console.log('Optional engineering skills by Matt Pocock: ' + mattPocockSkills);
 }
 
@@ -533,12 +553,12 @@ const runPath = id => {
   return join(source, 'runs', id);
 };
 
-function reportArgs(raw, positions) {
-  const allowed = ['--method', '--depth', '--stage', '--evidence', '--depends-on'];
-  const from = raw.findIndex((value, index) => index >= positions - 1 && allowed.includes(value));
-  const base = from === -1 ? raw : raw.slice(0, from);
-  const options = from === -1 ? [] : raw.slice(from);
-  required(base.length <= positions && options.length % 2 === 0, 'Pass report metadata as flag/value pairs.');
+function reportArgs(raw, positions, optionalThread = false) {
+  const allowed = ['--method', '--depth', '--stage', '--evidence', '--decision', '--depends-on'];
+  const base = raw.slice(0, positions);
+  const options = raw.slice(positions);
+  if (optionalThread && options.length % 2) base.push(options.shift());
+  required(options.length % 2 === 0, 'Pass report metadata as flag/value pairs.');
   const fields = new Map();
   for (let index = 0; index < options.length; index += 2) {
     const flag = options[index];
@@ -561,6 +581,9 @@ function reportArgs(raw, positions) {
     } else if (flag === '--evidence') {
       required(evidenceStates.includes(value), 'Unknown evidence status.');
       values.evidence = value;
+    } else if (flag === '--decision') {
+      required(decisionStates.includes(value), 'Unknown decision status.');
+      values.decision = value;
     } else {
       const dependencies = value.split(',');
       required(dependencies.every(validId) && new Set(dependencies).size === dependencies.length,
@@ -571,11 +594,15 @@ function reportArgs(raw, positions) {
   return [base, Object.keys(values).length ? values : undefined];
 }
 
+async function readRunMetadata(id) {
+  const contents = await confinedFile(source, join(runPath(id), 'run.json'));
+  required(contents, 'Run not found.');
+  return JSON.parse(contents);
+}
+
 async function readRun(id) {
   const path = runPath(id);
-  const contents = await confinedFile(source, join(path, 'run.json'));
-  required(contents, 'Run not found.');
-  const metadata = JSON.parse(contents);
+  const metadata = await readRunMetadata(id);
   const files = (await entries(path)).filter(name => /^\d{16}-[a-f0-9-]{36}\.json$/.test(name)).sort();
   const events = await Promise.all(files.map(async name => {
     const file = await confinedFile(source, join(path, name));
@@ -720,9 +747,18 @@ async function runCommand() {
     return manageSkills(...args);
   }
   if (command === 'migrate') {
-    required(args.length === 2 || (args.length === 4 && args[2] === '--apply' && /^[0-9a-f]{64}$/.test(args[3])),
-      'Usage: studio.mjs migrate PROJECT_ROOT TEAM_FOLDER [--apply PREVIEW_TOKEN]');
-    return migrateStudio(args[0], args[1], args[3]);
+    const [project, team, ...flags] = args;
+    const options = new Map();
+    for (let index = 0; index < flags.length; index += 2) {
+      const [flag, value] = flags.slice(index, index + 2);
+      required(['--suite-root', '--apply'].includes(flag) && value && !options.has(flag),
+        'Use optional --suite-root DIRECTORY and --apply PREVIEW_TOKEN pairs.');
+      options.set(flag, value);
+    }
+    const approval = options.get('--apply');
+    required(project && team && (!approval || /^[0-9a-f]{64}$/.test(approval)),
+      'Usage: studio.mjs migrate PROJECT_ROOT TEAM_FOLDER [--suite-root DIRECTORY] [--apply PREVIEW_TOKEN]');
+    return migrateStudio(project, team, approval, options.get('--suite-root'));
   }
   if (command === 'check') {
     required(args.length >= 1 && args.length <= 2, 'Usage: studio.mjs check PROJECT_ROOT [TEAM_HOME]');
@@ -750,7 +786,7 @@ async function runCommand() {
   spec.provider ??= 'codex';
   validate(spec);
   if (command === 'methods') {
-    const found = await installedMethods(methodologyRoots(spec));
+    const found = await readableSkills(methodologyRoots(spec));
     console.log(json({ found, missing: methodSkills.filter(id => !found[id]) }).trimEnd());
     return;
   }
@@ -775,7 +811,7 @@ async function runCommand() {
     await atomic(path, json({ id, title, started: new Date(time).toISOString(), workflow }));
     console.log(id);
   } else if (command === 'mark') {
-    const [[id, assignment, role, status, summary, threadId], workflow] = reportArgs(args, 6);
+    const [[id, assignment, role, status, summary, threadId], workflow] = reportArgs(args, 5, true);
     required(assignment !== 'studio-run' && validId(assignment) && spec.roles.some(item => item.id === role), 'Use a valid assignment ID and a configured role ID.');
     required(states.includes(status) && isText(summary, 1000), 'Pass a valid state and short summary.');
     required(threadId === undefined || isText(threadId, 200), 'Invalid thread ID.');
@@ -842,11 +878,7 @@ async function runCommand() {
           const ids = (await entries(join(source, 'runs'))).filter(id => runIdPattern.test(id)).sort().reverse();
           const requested = url.searchParams.get('run');
           const run = requested && ids.includes(requested) ? requested : ids[0];
-          const recent = await Promise.all(ids.slice(0, 30).map(async id => {
-            const contents = await confinedFile(source, join(runPath(id), 'run.json'));
-            required(contents, 'Run metadata not found.');
-            return JSON.parse(contents);
-          }));
+          const recent = await Promise.all(ids.slice(0, 30).map(readRunMetadata));
           const payload = json({
             project: current.project,
             provider: current.provider,

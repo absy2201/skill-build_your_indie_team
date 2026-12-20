@@ -18,9 +18,9 @@ export async function fileInfo(path) {
   catch (error) { if (error.code === 'ENOENT') return null; throw error; }
 }
 
-export async function installedMethods(roots) {
+export async function readableSkills(roots, ids = methodSkills) {
   const found = {};
-  for (const id of methodSkills) {
+  for (const id of ids) {
     for (const root of roots) {
       const file = join(root, id, 'SKILL.md');
       try {
@@ -60,6 +60,7 @@ async function packageFiles(root, directory) {
 export async function planInstall(distribution, destination) {
   const install = [];
   const existing = [];
+  const retained = [];
   const changes = [];
   for (const id of [setupSkill, ...methodSkills]) {
     const source = join(distribution, id);
@@ -71,6 +72,10 @@ export async function planInstall(distribution, destination) {
     const target = join(destination, id);
     const entry = await fileInfo(target);
     if (entry) {
+      if (entry.isSymbolicLink() && id === setupSkill && (await readableSkills([destination], [id]))[id]) {
+        retained.push(id);
+        continue;
+      }
       const current = await packageFiles(target, target);
       const matches = current.size === incoming.size
         && Array.from(incoming).every(([name, bytes]) => current.get(name)?.equals(bytes));
@@ -79,7 +84,7 @@ export async function planInstall(distribution, destination) {
         continue;
       }
       if (id === setupSkill && hasManifest(current.get('SKILL.md')?.toString() ?? '', id)) {
-        existing.push(id);
+        retained.push(id);
         continue;
       }
       if (current.size) throw new Error('Installed skill differs: ' + target + '. Review that package before replacing it.');
@@ -87,7 +92,7 @@ export async function planInstall(distribution, destination) {
     install.push(id);
     for (const [name, contents] of incoming) changes.push([join(target, name), null, contents]);
   }
-  return { install, existing, changes };
+  return { install, existing, retained, changes };
 }
 
 // Only regular files and directories within the opened root participate in a write.

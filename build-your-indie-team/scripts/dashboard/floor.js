@@ -103,6 +103,7 @@ function workflowReport(workflow) {
   ].filter(Boolean);
   row.append(make('p', '', process.length ? process.join(' · ') : 'Workflow unreported'));
   row.append(make('p', '', 'Evidence ' + (workflow?.evidence ?? 'unreported')));
+  if (workflow?.decision) row.append(make('p', '', 'Decision ' + workflow.decision));
   return row;
 }
 
@@ -182,6 +183,7 @@ function render() {
     const time = make('time', '', new Date(event.at).toLocaleString());
     time.dateTime = event.at;
     item.append(heading, make('p', '', event.summary), workflowReport(event.workflow), time);
+    if (event.assignment !== 'studio-run') item.append(make('p', '', 'Assignment ' + event.assignment));
     if (event.threadId) item.append(make('p', '', 'Thread ' + event.threadId));
     log.append(item);
   }

@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { spawn, spawnSync } from 'node:child_process';
-import { mkdir, mkdtemp, readFile, readdir, rm, writeFile } from 'node:fs/promises';
+import { mkdir, mkdtemp, readFile, readdir, rm, symlink, writeFile } from 'node:fs/promises';
 import { createServer } from 'node:net';
 import { tmpdir } from 'node:os';
 import { dirname, join, resolve } from 'node:path';
@@ -59,6 +59,9 @@ for (const [provider, folder, agentName, modelLine, registered] of [
     const args = ['setup', input, project, teams, '--provider', provider];
     if (folder) {
       const installArgs = ['skills', 'install', provider, distribution];
+      const status = JSON.parse(cli(['skills', 'check', provider, distribution]));
+      assert.equal(status.missingInstalled.length, 8);
+      assert.deepEqual(status.missingFromDistribution, []);
       assert.equal(JSON.parse(cli(installArgs)).installed.length, 8);
       assert.equal(JSON.parse(cli(installArgs)).unchanged.length, 8);
       const path = join(home, provider === 'claude' ? '.claude' : '.agents', 'skills');
@@ -89,6 +92,19 @@ test('installation detects a customized specialist before writing any package', 
   assert.match(cli(['skills', 'install', 'codex', distribution], 1), /Installed skill differs/);
   assert.deepEqual(await readdir(dirname(path)), ['indie-game-design']);
   assert.equal(await readFile(join(path, 'SKILL.md'), 'utf8'), 'Local content');
+});
+
+test('installer reports a retained bootstrap separately from identical packages', async t => {
+  const { home, cli } = await fixture(t);
+  const path = join(home, '.agents', 'skills', 'build-your-indie-team');
+  await mkdir(path, { recursive: true });
+  const original = '---\nname: build-your-indie-team\ndescription: Local setup instructions.\n---\n';
+  await writeFile(join(path, 'SKILL.md'), original);
+  const installed = JSON.parse(cli(['skills', 'install', 'grok', distribution]));
+  assert.deepEqual(installed.retained, ['build-your-indie-team']);
+  assert.deepEqual(installed.unchanged, []);
+  assert.equal(installed.installed.length, 7);
+  assert.equal(await readFile(join(path, 'SKILL.md'), 'utf8'), original);
 });
 
 test('ordinary runtime updates preserve customized prompts and refuse an unknown profile version', async t => {
@@ -135,25 +151,51 @@ test('generated 1.x migration requires the current preview and backs up the orig
   await writeFile(profile, prior);
   await writeFile(director, original);
   const run = installed(['start', 'Legacy history']);
+  await rm(join(team, 'suite.mjs'));
+  const legacyLauncher = '// A legacy runner did not import suite.mjs.\n';
+  await writeFile(join(team, 'studio.mjs'), legacyLauncher);
+  const [status] = JSON.parse(cli(['check', project, teams]));
+  assert.deepEqual(status.changes, ['suite.mjs', 'studio.mjs']);
+  assert.equal(status.methodology.migration, 'runtime-update-required');
+  cli(['update', project, team]);
+  const [runtimeBackup] = await readdir(join(team, 'runtime-backups'));
+  assert.equal(await readFile(join(team, 'runtime-backups', runtimeBackup, 'studio.mjs'), 'utf8'), legacyLauncher);
 
   const preview = JSON.parse(cli(['migrate', project, team]));
   assert.equal(preview.status, 'ready');
   assert.deepEqual(preview.files, ['studio.json', 'DIRECTOR.md']);
+  assert.equal(preview.profile.schemaVersion, 2);
   assert.ok(preview.director.includes('Studio methods'));
   assert.equal(await readFile(director, 'utf8'), original);
   settings.customField = { kept: true };
   prior = JSON.stringify(settings);
   await writeFile(profile, prior);
   assert.match(cli(['migrate', project, team, '--apply', preview.token], 1), /preview changed/);
-  const confirmed = JSON.parse(cli(['migrate', project, team]));
-  const result = JSON.parse(cli(['migrate', project, team, '--apply', confirmed.token]));
+  const portable = ['migrate', project, team, '--suite-root', distribution];
+  const confirmed = JSON.parse(cli(portable));
+  assert.notEqual(confirmed.token, JSON.parse(cli(['migrate', project, team])).token);
+  const result = JSON.parse(cli([...portable, '--apply', confirmed.token]));
   assert.equal(result.status, 'migrated');
   assert.equal(await readFile(join(result.backup, 'studio.json'), 'utf8'), prior);
   assert.equal(await readFile(join(result.backup, 'DIRECTOR.md'), 'utf8'), original);
-  assert.deepEqual(JSON.parse(await readFile(profile, 'utf8')), { ...settings, schemaVersion: 2, methodology: {} });
+  const migrated = JSON.parse(await readFile(profile, 'utf8'));
+  assert.deepEqual(migrated, { ...settings, schemaVersion: 2, methodology: { suiteRoot: distribution } });
+  assert.deepEqual(JSON.parse(installed(['methods'])).missing, []);
   assert.equal(await readFile(worker, 'utf8'), originalWorker);
   assert.equal((await readdir(join(team, 'runs')))[0], run);
   assert.equal(JSON.parse(cli(['migrate', project, team])).status, 'current');
+});
+
+test('runtime refuses a dashboard directory that resolves outside the studio', async t => {
+  const { root, project, input, teams, team, cli } = await fixture(t);
+  cli(['setup', input, project, teams, '--provider', 'manual']);
+  const outside = join(root, 'other-dashboard');
+  await mkdir(outside);
+  await writeFile(join(outside, 'floor.js'), 'Keep this file.');
+  await rm(join(team, 'dashboard'), { recursive: true });
+  await symlink(outside, join(team, 'dashboard'), 'junction');
+  assert.match(cli(['update', project, team], 1), /Expected a directory/);
+  assert.equal(await readFile(join(outside, 'floor.js'), 'utf8'), 'Keep this file.');
 });
 
 test('Director-only studios keep control of worker lifecycle and model settings', async t => {
@@ -187,10 +229,12 @@ async function freePort() {
 test('dashboard serves old and new reports without treating completed work as passing evidence', async t => {
   const { project, input, teams, team, cli, installed, env } = await fixture(t);
   cli(['setup', input, project, teams, '--provider', 'manual']);
-  const legacy = installed(['start', 'Legacy run']);
-  installed(['mark', legacy, 'design', 'director', 'completed', 'Old summary', 'legacy-thread']);
+  const legacy = installed(['start', '--method']);
+  installed(['mark', legacy, 'design', 'director', 'completed', 'Old summary', '--evidence']);
+  installed(['finish', legacy, 'completed', '--stage']);
   const run = installed(['start', 'New run', '--method', 'indie-studio-mode', '--depth', 'standard']);
-  installed(['mark', run, 'design', 'director', 'completed', 'Reviewed design', '--stage', 'review']);
+  installed(['mark', run, 'design', 'director', 'completed', 'Reviewed design', '--stage', 'review',
+    '--decision', 'approved', '--evidence', 'not-applicable']);
   assert.match(installed(['mark', run, 'check', 'gameplay', 'completed', 'Check finished', '--depends-on', 'unknown'], 1), /other reported assignments/);
   installed(['mark', run, 'check', 'gameplay', 'completed', 'Check found a failure',
     '--method', 'indie-technical-validation', '--depth', 'lightweight', '--stage', 'verify',
@@ -214,10 +258,15 @@ test('dashboard serves old and new reports without treating completed work as pa
   const previous = await (await fetch(url + '/api/studio?run=' + legacy)).json();
   assert.deepEqual(current.run.workflow, { methods: ['indie-studio-mode'], depth: 'standard' });
   const check = current.run.events.find(event => event.assignment === 'check');
+  const design = current.run.events.find(event => event.assignment === 'design');
   assert.equal(check.status, 'completed');
   assert.equal(check.workflow.evidence, 'failed');
   assert.deepEqual(check.workflow.dependencies, ['design']);
-  assert.equal(previous.run.events[0].threadId, 'legacy-thread');
+  assert.equal(design.workflow.decision, 'approved');
+  assert.equal(design.workflow.evidence, 'not-applicable');
+  assert.equal(previous.run.title, '--method');
+  assert.equal(previous.run.events[0].threadId, '--evidence');
+  assert.equal(previous.run.events[1].summary, '--stage');
   assert.equal(previous.run.events[0].workflow, undefined);
   assert.equal(previous.run.workflow, undefined);
 });
