@@ -93,6 +93,19 @@ function state(value) {
   return node;
 }
 
+function workflowReport(workflow) {
+  const row = make('div', 'workflow-report');
+  const process = [
+    ...(workflow?.methods ?? []),
+    workflow?.depth && 'Depth ' + workflow.depth,
+    workflow?.stage && 'Stage ' + workflow.stage,
+    workflow?.dependencies?.length && 'Depends on ' + workflow.dependencies.join(', '),
+  ].filter(Boolean);
+  row.append(make('p', '', process.length ? process.join(' · ') : 'Workflow unreported'));
+  row.append(make('p', '', 'Evidence ' + (workflow?.evidence ?? 'unreported')));
+  return row;
+}
+
 function render() {
   const { project, roles, recent, run } = snapshot;
   const events = run?.events ?? [];
@@ -151,6 +164,7 @@ function render() {
   const role = roles.find(item => item.id === selectedRole);
   byId('activity-title').textContent = role?.name ?? 'Activity';
   byId('run-title').textContent = [role?.title, run?.title].filter(Boolean).join(' · ');
+  byId('run-workflow').replaceChildren(...(run ? [workflowReport(run.workflow)] : []));
   renderRosterControls(role);
   const filtered = events.filter(item => !role || item.role === role.id).slice().reverse();
   const log = byId('events');
@@ -167,7 +181,7 @@ function render() {
     heading.append(make('strong', '', roles.find(role => role.id === event.role)?.name ?? event.role), state(event.status));
     const time = make('time', '', new Date(event.at).toLocaleString());
     time.dateTime = event.at;
-    item.append(heading, make('p', '', event.summary), time);
+    item.append(heading, make('p', '', event.summary), workflowReport(event.workflow), time);
     if (event.threadId) item.append(make('p', '', 'Thread ' + event.threadId));
     log.append(item);
   }

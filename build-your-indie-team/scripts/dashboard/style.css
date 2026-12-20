@@ -141,6 +141,8 @@ select, input, textarea { color: inherit; background: #171c2a; border: 1px solid
 .activity { border: 1px solid var(--line); background: #1a1e2c; min-width: 0; }
 .activity header { padding: 8px 9px; border-bottom: 1px solid var(--line); }
 .activity p { color: var(--muted); font-size: 11px; margin-top: 4px; overflow-wrap: anywhere; }
+.workflow-report { margin-top: 5px; }
+.workflow-report p { font-size: 10px; }
 #events { max-height: 490px; overflow: auto; padding: 0 9px; }
 .event { padding: 8px 0; border-bottom: 1px solid #2d3245; overflow-wrap: anywhere; }
 .event:last-child { border: 0; }
