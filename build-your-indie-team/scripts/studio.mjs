@@ -35,6 +35,10 @@ async function entries(path) {
 function validate(spec) {
   required(isText(spec.project), 'Set project to a display name.');
   required(validId(spec.team) && spec.team.length <= 24, 'Set a unique lowercase team ID of at most 24 characters.');
+  if (spec.guidance !== undefined) {
+    required(Array.isArray(spec.guidance) && spec.guidance.every(item => isText(item, 500)),
+      'guidance must be a list of short project document references with their triggers.');
+  }
   required(Array.isArray(spec.roles) && spec.roles.length >= 2, 'Include a Director and at least one worker.');
   const ids = new Set();
   for (const role of spec.roles) {
@@ -65,9 +69,21 @@ function modelSettings(spec, role) {
   return role.models?.[spec.provider] ?? (spec.provider === 'codex' ? { model: role.model, effort: role.effort } : {});
 }
 
+function projectGuidance(spec) {
+  return [
+    'Read the current repository instructions before starting work. Check the project root and the relevant paths for scoped guidance such as AGENTS.md, CLAUDE.md, or adapter-specific project instructions. Read the linked architecture, content, and verification guidance that applies to the assignment. Treat project rules and their documented precedence as authoritative for project files.',
+    ...(spec.guidance ?? []).map(item => '- ' + item),
+    'Use the checks required by the project and relevant to the work. Record the instructions used, exact commands run, results, and any required checks that could not run. Surface conflicting instructions or failed gates to the Director. A read-only assignment should report its evidence without claiming implementation checks passed.'
+  ].join('\n\n');
+}
+
 function agent(spec, role) {
   const { model, effort } = modelSettings(spec, role);
-  const prompt = 'Project checkout: ' + spec.projectRoot + '. Use this folder for assigned project work.' + '\n\n' + role.instructions;
+  const prompt = [
+    'Project checkout: ' + spec.projectRoot + '. Use this folder for assigned project work.',
+    'Project instructions and verification\n\n' + projectGuidance(spec),
+    'Role assignment\n\n' + role.instructions
+  ].join('\n\n');
   if (spec.provider !== 'codex') {
     const lines = ['---', 'name: ' + toml(agentName(spec, role)), 'description: ' + toml(role.description)];
     if (model && spec.provider !== 'manual') {
@@ -96,7 +112,11 @@ function director(spec, target) {
   return [
     '# ' + spec.project + ' studio direction', '',
     'Project folder: ' + spec.projectRoot, 'Client: ' + providers[spec.provider].title, '',
-    'You are the Director in the main Codex thread. Follow the project guidance. Define the outcome and delegate independent work to the relevant named workers. Give each assignment a deliverable, the allowed edit scope, and dependencies. Assign shared files to a single writer. Integrate the changes and run the relevant project checks.', '',
+    'You are the Director in the main assistant thread. Define the outcome and delegate independent work to the relevant named workers. Give each assignment a deliverable, the allowed edit scope, and dependencies. Assign shared files to a single writer. Integrate the changes and run the relevant project checks.', '',
+    '## Project instructions and verification', '',
+    projectGuidance(spec), '',
+    'Name the relevant guidance and verification expectations in each assignment. Review the worker’s evidence and any integration gaps before marking the assignment complete. Report outstanding failures and unrun checks against the project’s own acceptance criteria.', '',
+    '## Roster', '',
     ...roster, '',
     ...(spec.provider === 'manual'
       ? ['Worker prompts are in the roles folder next to this file. Use your client’s supported delegation feature or have the user run those prompts in separate conversations. Record only work you can confirm.', '']

@@ -20,6 +20,7 @@ Start your local assistant in a target game repository and ask:
 > Use $build-your-indie-team to set up a studio for this project. Help me choose the departments, roles, and names, then install the team and open its dashboard. Keep the setup outside the game repository.
 
 The skill reviews the project and turns your answers into a team brief. Personal Codex agent definitions use a team prefix. The local team folder holds the dashboard, run history, and a `DIRECTOR.md` specific to that project. Use a unique team ID for each project. Setup leaves the target game repository untouched.
+Workers receive the project's applicable architecture, content, and verification guidance. They read the current instructions and return the actual check results to the Director.
 
 ## Run it directly
 

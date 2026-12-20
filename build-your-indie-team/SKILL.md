@@ -20,13 +20,13 @@ The default is one Director in the main Codex conversation, two engineers, three
 
 ## Install a local studio
 
-1. Read [setup and routing](references/codex.md). Create a project-specific brief from [the example JSON](assets/studio.example.json). Give it a unique team ID and a friendly name for each worker. Choose the user's local client. Save the brief outside the game repository.
+1. Read [setup and routing](references/codex.md). Create a project-specific brief from [the example JSON](assets/studio.example.json). Give it a unique team ID and a friendly name for each worker. Record the relevant project document paths and when they apply in the brief's `guidance` list. Choose the user's local client. Save the brief outside the game repository.
 2. Run `node <skill-folder>/scripts/studio.mjs setup <brief.json> <game-project-root> --provider <client>`. It registers team-prefixed workers for Codex, Claude Code, or Grok Build Agents Window. Use the manual option to export prompts for other assistants. The dashboard and Director instructions go in separate team storage outside the game project.
 3. Launch the generated dashboard with `node <team-folder>/studio.mjs serve`. If another team is already using that port, pass a different port. Verify that the dashboard shows this team's roles and that the project checkout gained no files from setup. Give the user the dashboard link and the generated `DIRECTOR.md` path.
 4. Start a fresh local thread in the game project so the client can discover the roster. Ask the Director to read the generated instructions. When a smoke test is useful and authorized, run a bounded read-only assignment and report the verification actually performed.
 
 ## Direct the work
 
-The main thread is the Director. Open the team instructions for the current project and use the exact registered worker names when delegating. Route only independent work with a clear outcome. Give shared scenes, manifests, and interfaces a single writer. Stage dependent tasks and use isolated worktrees where appropriate for concurrent edits.
+The main thread is the Director. Open the team instructions for the current project and use the exact registered worker names when delegating. Route independent work with a clear outcome. Give each worker the applicable project instruction paths and checks. Have workers read the current rules for their own files and return the commands and observed outcomes. Give shared scenes, manifests, and interfaces a single writer. Stage dependent tasks and use isolated worktrees where appropriate for concurrent edits.
 
 Use the reporting commands in `DIRECTOR.md` to record assignments, actual spawn results, review, blocks, and outcomes. Give QA the acceptance criteria and have it verify the integrated result. The Director integrates and runs the relevant combined project checks. The dashboard shows reported activity. Use the assistant's agent panel for native thread activity.

@@ -13,6 +13,8 @@ Set the provider in the brief or pass `--provider codex|claude|grok|manual`. The
 
 Use a unique team ID for each installation. Grok's Terminal UI and hosted clients have different agent discovery behavior. Use portable prompts for a surface without a native installer. Setup flags differing existing files for review.
 
+Use the optional `guidance` list in a brief to point workers to the real project documents and state when each applies. An example is `"docs/architecture.md — before choosing an implementation boundary"`. The generated worker prompts ask each agent to read the current repository rules, including scoped rules, and report the actual verification commands and outcomes. The Director passes the relevant rules with each assignment and checks the returned evidence before integration.
+
 Teams default to `%LOCALAPPDATA%/BuildYourIndieTeam/teams` on Windows or `$XDG_DATA_HOME/BuildYourIndieTeam/teams` on systems that set it. The fallback is `~/.local/share/BuildYourIndieTeam/teams`. Pass an optional fourth argument, after the project root, to choose a different teams directory outside the project. Use a separate team ID for each project. Team briefs, generated instructions, and dashboard history stay local.
 
 Start the Director inside the matching project and point it to that team's generated `DIRECTOR.md` so it uses the correct project and roster.
