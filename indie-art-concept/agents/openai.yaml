@@ -1,0 +1,4 @@
+interface:
+  display_name: "Indie Art Concept"
+  short_description: "Explore and critique visual directions for games"
+  default_prompt: "Use $indie-art-concept to explore silhouettes for a readable game character."

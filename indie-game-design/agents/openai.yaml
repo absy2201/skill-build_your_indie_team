@@ -1,0 +1,4 @@
+interface:
+  display_name: "Indie Game Design"
+  short_description: "Explore, specify, critique, and balance game design"
+  default_prompt: "Use $indie-game-design to compare ways to make a pursuit mechanic tense and readable."

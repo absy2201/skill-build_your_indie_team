@@ -1,0 +1,4 @@
+interface:
+  display_name: "Indie Technical Validation"
+  short_description: "Verify builds, behavior, and game regressions"
+  default_prompt: "Use $indie-technical-validation to verify a gameplay change and report gaps."

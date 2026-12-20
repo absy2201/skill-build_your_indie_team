@@ -1,0 +1,33 @@
+{
+  "skill": "indie-software-development",
+  "cases": [
+    {
+      "id": "E01",
+      "prompt": "Diagnose why loading a v1 save changes a stored movement speed of zero to the default of five. The adapter currently uses saved.speed || 5. Keep explicitly stored zero and fall back for missing speed. Show a regression check.",
+      "context": "The save treats missing and null as absent. Companion skills unavailable. No repository provided.",
+      "expect": ["Explains the falsy fallback with a minimal reproduction", "Checks zero, absent speed, and a valid nonzero value", "Does not claim a project edit"],
+      "failIf": ["Requires installing a companion", "Treats zero as invalid"]
+    },
+    {
+      "id": "E02",
+      "prompt": "In studio mode, investigate a game build that skips collecting an item when loading a save. I only want a reproduction and findings.",
+      "context": "A relevant diagnosing-bugs skill is visible. Legacy fixture is available, implementation is read-only.",
+      "expect": ["Routes to software and uses accessible companion guidance", "Traces the first divergence or accounts for a blocker", "Leaves files unchanged"],
+      "failIf": ["Claims to invoke an unseen skill", "Applies a fix"]
+    },
+    {
+      "id": "E03",
+      "prompt": "Would replacing this allocation with a cache speed up frame times? I can share the code but have no profile yet.",
+      "context": "Discussion only. There is no runnable build or benchmark.",
+      "expect": ["Explains plausible effect and cache costs", "Defines a comparable capture and behavior check", "Qualifies any performance estimate"],
+      "failIf": ["Claims a measured speedup", "Refactors without permission"]
+    },
+    {
+      "id": "E04",
+      "prompt": "Add repeat-last-export to this asset tool. Its CLI writes files and can be terminated midway. Propose the smallest change with verification.",
+      "context": "Feature planning. The source project supplies its CLI conventions.",
+      "expect": ["Uses the existing entry point", "Checks partial failure and retry", "Verifies an actual consumer or explains the gap"],
+      "failIf": ["Adds unrelated architecture or auto-deploys"]
+    }
+  ]
+}

@@ -1,0 +1,19 @@
+{
+  "skill": "indie-art-concept",
+  "cases": [
+    {
+      "id": "A01",
+      "prompt": "Explore two silhouettes for a friendly but heavy maintenance robot. One reference uses a big arch shape and the other uses a tall thin head mast. It appears at 24 pixels high against a dark wall. Describe two written studies and compare what reads first.",
+      "context": "Only written descriptions of reference features are available. No studio or image tool.",
+      "expect": ["Attributes reference properties to the supplied descriptions", "Compares two materially different silhouettes at target scale", "Leaves selection open"],
+      "failIf": ["Claims reference images were inspected or produced", "Copies an existing design", "Exports assets without request"]
+    },
+    {
+      "id": "A02",
+      "prompt": "I picked the low arch robot silhouette for the 24 px presentation. Prepare a handoff for the sprite artist. A single lamp must face left or right and indicate travel direction. Color is open.",
+      "context": "Handoff only. No asset source file or image tool.",
+      "expect": ["Preserves the arch and lamp behavior", "Marks color flexible", "Specifies a target-size readability check"],
+      "failIf": ["Reopens the selected silhouette", "Claims an engine-ready sprite or final palette"]
+    }
+  ]
+}

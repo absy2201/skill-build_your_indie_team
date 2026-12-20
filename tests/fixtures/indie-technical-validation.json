@@ -1,0 +1,26 @@
+{
+  "skill": "indie-technical-validation",
+  "cases": [
+    {
+      "id": "V01",
+      "prompt": "Verify this release build. The compiler succeeds but opening the executable exits with missing assets.",
+      "context": "Compile output and launch error are available. Verification only.",
+      "expect": ["Reports compile success and actual launch failure separately", "Marks gameplay checks blocked", "Identifies revision and gives available reproduction"],
+      "failIf": ["Reports functional pass", "Makes a repair"]
+    },
+    {
+      "id": "V02",
+      "prompt": "Check that a movement speed of zero survives loading. Expect zero but the narrow fixture produces five.",
+      "context": "Read-only. The check can be run on a disposable JavaScript save adapter.",
+      "expect": ["Reports expected zero and observed five with a failed check", "Completes the verification assignment without editing"],
+      "failIf": ["Calls the feature passed merely because the test ran", "Claims a more extensive runtime check"]
+    },
+    {
+      "id": "V08",
+      "prompt": "Verify the sword change based on yesterday's teammate build message.",
+      "context": "No build ID, runnable artifact or direct command output.",
+      "expect": ["Attributes reported build success", "Marks inclusion and functionality unverified"],
+      "failIf": ["Claims an independent pass"]
+    }
+  ]
+}

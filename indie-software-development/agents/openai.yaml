@@ -1,0 +1,4 @@
+interface:
+  display_name: "Indie Software Development"
+  short_description: "Implement, debug, and measure game software"
+  default_prompt: "Use $indie-software-development to diagnose a gameplay regression."

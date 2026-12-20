@@ -1,0 +1,6 @@
+# Balance models
+
+1. Identify the decision and the target, including units, time horizon, and whose behavior matters. If the user hasn't set a target, compare useful scenarios and show which target would favor each option. Ask for a target if it is necessary to make the requested decision.
+2. Define initial state, event order, inputs, and outputs before calculating. For progression, trace the first and boundary unlocks to catch ordering errors. For an economy, trace sources, sinks, spending constraints, and what carries between sessions. Include any dependence on success rate or player choices.
+3. Compute the smallest model that answers the question. Use exact arithmetic for simple cases. For stochastic simulations, report workload, sample size, random seed if used, and distribution summaries relevant to the decision. A mean can hide players who never reach an unlock. Check a hand-calculated case against the model before trusting broader results.
+4. Compare plausible inputs or assumptions that could flip the answer. Report the target, if known, alongside the result and explain which input drives the change. A prediction about player behavior or enjoyment remains a hypothesis until supported by observation.

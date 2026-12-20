@@ -1,3 +1,5 @@
+import { pickWorkerName } from './worker-names.mjs';
+
 const byId = id => document.getElementById(id);
 const make = (tag, cls, label) => {
   const node = document.createElement(tag);
@@ -93,6 +95,20 @@ function state(value) {
   return node;
 }
 
+function workflowReport(workflow) {
+  const row = make('div', 'workflow-report');
+  const process = [
+    ...(workflow?.methods ?? []),
+    workflow?.depth && 'Depth ' + workflow.depth,
+    workflow?.stage && 'Stage ' + workflow.stage,
+    workflow?.dependencies?.length && 'Depends on ' + workflow.dependencies.join(', '),
+  ].filter(Boolean);
+  row.append(make('p', '', process.length ? process.join(' · ') : 'Workflow unreported'));
+  row.append(make('p', '', 'Evidence ' + (workflow?.evidence ?? 'unreported')));
+  if (workflow?.decision) row.append(make('p', '', 'Decision ' + workflow.decision));
+  return row;
+}
+
 function render() {
   const { project, roles, recent, run } = snapshot;
   const events = run?.events ?? [];
@@ -151,6 +167,7 @@ function render() {
   const role = roles.find(item => item.id === selectedRole);
   byId('activity-title').textContent = role?.name ?? 'Activity';
   byId('run-title').textContent = [role?.title, run?.title].filter(Boolean).join(' · ');
+  byId('run-workflow').replaceChildren(...(run ? [workflowReport(run.workflow)] : []));
   renderRosterControls(role);
   const filtered = events.filter(item => !role || item.role === role.id).slice().reverse();
   const log = byId('events');
@@ -167,7 +184,8 @@ function render() {
     heading.append(make('strong', '', roles.find(role => role.id === event.role)?.name ?? event.role), state(event.status));
     const time = make('time', '', new Date(event.at).toLocaleString());
     time.dateTime = event.at;
-    item.append(heading, make('p', '', event.summary), time);
+    item.append(heading, make('p', '', event.summary), workflowReport(event.workflow), time);
+    if (event.assignment !== 'studio-run') item.append(make('p', '', 'Assignment ' + event.assignment));
     if (event.threadId) item.append(make('p', '', 'Thread ' + event.threadId));
     log.append(item);
   }
@@ -283,7 +301,15 @@ byId('add-worker').addEventListener('click', () => {
   const names = [...new Set(snapshot.roles.filter(role => !role.archived).map(role => role.department))];
   byId('departments').replaceChildren(...names.map(name => new Option(name, name)));
   byId('new-error').hidden = true;
+  byId('name-status').textContent = '';
   byId('worker-dialog').showModal();
+});
+byId('random-name').addEventListener('click', () => {
+  const input = byId('new-name');
+  const name = pickWorkerName([...snapshot.roles.map(role => role.name), input.value]);
+  if (name) input.value = name;
+  byId('name-status').textContent = name ? '' : 'No other unused names are available.';
+  input.focus();
 });
 byId('cancel-worker').addEventListener('click', () => byId('worker-dialog').close());
 byId('worker-form').addEventListener('submit', async event => {

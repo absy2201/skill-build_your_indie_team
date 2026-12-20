@@ -19,6 +19,8 @@ Teams default to `%LOCALAPPDATA%/BuildYourIndieTeam/teams` on Windows or `$XDG_D
 
 Start the Director inside the matching project and point it to that team's generated `DIRECTOR.md` so it uses the correct project and roster.
 
+The eight skill folders use the same Markdown and bundled references for all clients. Codex and Grok Build discover personal skills under `~/.agents/skills/`. Claude Code uses `~/.claude/skills/`. To check which studio methods can be read, run `node TEAM_FOLDER/studio.mjs methods`. With portable prompts or a local distribution you can set `--suite-root DISTRIBUTION_ROOT` during setup or [migration](upgrading.md). A worker can receive an explicit readable skill path when its client does not offer activation.
+
 ## Optional Matt Pocock skills
 
 [Matt Pocock's skills suite](https://github.com/mattpocock/skills) is recommended for engineering work. Follow its [installation instructions](https://github.com/mattpocock/skills#installation-30-second-setup) for the chosen client. Use a personal install when the client offers one so the game checkout stays untouched. Install only at the user's request.

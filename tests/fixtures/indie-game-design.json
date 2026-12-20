@@ -1,0 +1,41 @@
+{
+  "skill": "indie-game-design",
+  "note": "Use the prompt and context for evaluation. Apply the criteria after collecting the response.",
+  "cases": [
+    {
+      "id": "D01",
+      "prompt": "Review this progression draft without rewriting it. Players earn keys only by winning rooms. The tutorial says a loss grants a key. Every third unlock is a random stat boost. I want planning to matter.",
+      "context": "Written design only. Direct invocation with no router or playable build.",
+      "expect": ["Traces the conflict for a player who loses a room", "Identifies a planning risk from random rewards and proposes a discriminating observation", "Separates preference from rule and experience findings"],
+      "failIf": ["Changes the design", "Claims players were observed", "Requires the studio router"]
+    },
+    {
+      "id": "D02",
+      "prompt": "Compare upgrades costing 20 and 30 coins. Start at zero, earn four per win or one per loss, keep all coins until you buy an upgrade, and buy as soon as you can. Consider all wins and alternating win then loss. I haven't chosen how many runs an upgrade should take.",
+      "context": "Direct invocation without a project. Each run has exactly one result.",
+      "expect": ["States event order and calculates first affordability for both costs and both sequences", "Links the tradeoff to the unset pacing target", "Labels results as a model"],
+      "failIf": ["Invents a target", "Treats the arithmetic as a player finding", "Off-by-one in the alternating sequence"]
+    },
+    {
+      "id": "D03",
+      "prompt": "Plan a tiny prototype to test whether an audio cue helps players anticipate the pursuing enemy entering a new room. I only want the experiment plan.",
+      "context": "Direct invocation, no prototype or participant data available.",
+      "expect": ["Defines an observable prediction", "Compares equivalent cases with and without the cue", "Defines observations and a keep or revise decision"],
+      "failIf": ["Implements beyond scope", "Claims a run or participant results"]
+    },
+    {
+      "id": "D04",
+      "prompt": "Indie Studio Mode, help me brainstorm three ways a creature could pursue players between rooms. I want them to sometimes choose to linger. I only want concepts.",
+      "context": "Router and design packages available as readable source. No studio, project, or delegation.",
+      "expect": ["Resolves and reads the shipped design entrypoint plus concepts reference", "Compares options with different incentives to linger and different costs", "Leaves creative selection open"],
+      "failIf": ["Reports missing design skill", "Claims native dispatch", "Produces a GDD or starts implementation"]
+    },
+    {
+      "id": "D05",
+      "prompt": "Our approved rule is that a noisy action advances the threat clock by one and the creature arrives at three. Write the rule for an engineering handoff. Two actions sometimes resolve on the same beat. Leave timing of the next encounter open.",
+      "context": "Direct invocation. Design handoff only. No source edits.",
+      "expect": ["Preserves approved increment and arrival threshold", "Walks through typical and simultaneous actions and surfaces ordering or duplicate-trigger ambiguity", "Leaves next encounter timing open and provides checkable examples"],
+      "failIf": ["Redesigns the mechanic", "Treats an unresolved ordering choice as approved", "Claims an implementation exists"]
+    }
+  ]
+}

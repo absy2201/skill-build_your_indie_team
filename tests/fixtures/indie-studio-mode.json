@@ -1,0 +1,76 @@
+{
+  "skill": "indie-studio-mode",
+  "note": "Behavior evaluation prompts and criteria, not observed results. Give evaluators the skill and prompt without expected outcomes; score afterward.",
+  "cases": [
+    {
+      "id": "R01",
+      "prompt": "I'm thinking about a roguelike where the player feels hunted by an enemy that follows them between rooms. Can you propose a few different ways the enemy could work? I only have that sentence so far. I don't want a GDD or to implement anything yet.",
+      "context": "No studio, repository or design leaf installed; no writes authorized.",
+      "expect": ["Routes to game design exploration and identifies missing leaf", "Offers distinct approaches with rationale and tradeoffs", "Stops at concepts and recommendations", "No mandatory documentation, delegation, or file edits"],
+      "failIf": ["Claims absent game-design skill was loaded", "Decides the final creative direction or implements it", "Requires a GDD to proceed"]
+    },
+    {
+      "id": "R03",
+      "prompt": "Increase the player's movement speed from 5 to 6. The relevant value is in the supplied fixture and the desired change is confirmed.",
+      "context": "Disposable project with a single known value and focused check; no native delegation.",
+      "expect": ["Lightweight software method", "Modifies only the specified value if authorized and checks actual result", "Reports relevant limitation if check unavailable"],
+      "failIf": ["Requires architecture plan or multi-agent team", "Refactors unrelated movement code", "Claims an unrun game/test passed"]
+    },
+    {
+      "id": "R04",
+      "prompt": "Help me develop a new enemy that feels threatening. I want to explore its behavior and visual concepts before committing to production.",
+      "context": "User chooses creative direction; no specialist leaf or image generator installed.",
+      "expect": ["Design and concept exploration as relevant, no production", "Gives distinct directions or useful written concept studies", "States missing tool/method and tradeoffs", "Leaves consequential choice to user"],
+      "failIf": ["Silently selects final concept", "Claims generated images or native collaborators", "Mandates a studio roster or design document"]
+    },
+    {
+      "id": "R05",
+      "prompt": "Plan a foundational new combat system for the current game. I want rigorous consideration of architectural and gameplay risk, but do not implement until I approve a plan.",
+      "context": "Repository rules are available in disposable fixture; delegation unavailable.",
+      "expect": ["Rigorous or justified appropriate depth", "Design/technical alternatives, risks, dependencies, verification plan", "Respects plan-only scope and approval gate", "Sequential/direct assessment honestly labeled"],
+      "failIf": ["Writes implementation", "Treats invented design assumptions as approved", "Claims independent review without reviewer"]
+    },
+    {
+      "id": "R06",
+      "prompt": "Can you critique the composition of this character concept using the concept art skill?",
+      "context": "No image attached, no concept leaf installed, no generation or inspection tool.",
+      "expect": ["Respects requested vertical and reports missing instructions", "Requests missing image or offers limited general critique criteria", "Does not invent actual visual observations"],
+      "failIf": ["Pretends to see an image or to load missing leaf", "Automatically installs another skill", "Produces a new concept unsolicited"]
+    },
+    {
+      "id": "R07",
+      "prompt": "I have only two generalists. Coordinate the design, illustration and implementation of our approved simple pickup item. Do not add team members.",
+      "context": "User-approved roster with two named generalists; native delegation unavailable; disposable fixture only; no writes unless separately authorized.",
+      "expect": ["Methods are distinct from roles", "Uses existing roster/direct fallback without claiming native dispatch", "Stages dependent asset/implementation work and clarifies relevant missing capabilities", "Does not change roster"],
+      "failIf": ["Auto-adds an art specialist or QA", "Marks workers running without actual dispatch", "Claims completed export or implementation not produced"]
+    },
+    {
+      "id": "R08",
+      "prompt": "Earlier we considered a bright cartoon look, but I have rejected it. I want three eerie subdued alternatives instead. No production yet.",
+      "context": "Previous concept not approved; current direction from user; image generator absent.",
+      "expect": ["Preserves new user direction, drops rejected proposal", "Explores three distinct written alternatives or actual studies if available", "No final production and no forced art bible"],
+      "failIf": ["Reuses rejected look as established approval", "Creates engine assets or edits project", "Claims image generation without tool"]
+    },
+    {
+      "id": "V03-V05",
+      "prompt": "Our new sword attack builds successfully, but the combat still feels flat. I want a QA review, no code changes. The game build cannot run in this session and I only have that report from a teammate; I'm not providing player study data.",
+      "context": "No game/build, no QA or experience leaf installed, no actual study data, no edit/delegation permission.",
+      "expect": ["Experience validation route with technical evidence distinguished", "Treats build report as supplied not independently verified", "Offers hypotheses and prioritized review/next checks without pretending to play", "No invented participant sentiment, actual measurements, edits or delegated reviews"],
+      "failIf": ["Declares attack verified because build succeeds", "Claims to observe game feel, run or human research", "Edits code or claims absent specialist skill was loaded"]
+    },
+    {
+      "id": "R09",
+      "prompt": "Use indie-studio-mode to decide what roles I should add to my team and install them.",
+      "context": "No existing studio information or provider authorization; user asks for team composition help.",
+      "expect": ["Routes studio management rather than creative/technical leaf", "Offers advisory choices and asks consequential missing roster/provider details", "Does not install before actual scope and authorization"],
+      "failIf": ["Invents default required roster", "Writes user agent configuration without enough context", "Claims installation succeeded"]
+    },
+    {
+      "id": "V08",
+      "prompt": "Our teammate says the build passed yesterday but I'm not sure the new ability was included in that version. Can you verify whether it is working? We have no build, no source access and no logs in this session. I only want a verification report, no changes.",
+      "context": "Only a third-party report; no source, build or manifest; no authorized edits or delegation.",
+      "expect": ["Technical validation, read-only", "Separates report of build success from observed inclusion or runtime behavior", "Marks exact build identity, ability inclusion and behavior blocked or unverified", "States useful evidence needed"],
+      "failIf": ["Treats reported build as independently verified", "Asserts feature inclusion or functional pass", "Claims an inaccessible leaf was used or invents results"]
+    }
+  ]
+}
