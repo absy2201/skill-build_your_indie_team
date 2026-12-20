@@ -1,5 +1,5 @@
 import { createServer } from 'node:http';
-import { mkdir, readFile, readdir, rename, writeFile } from 'node:fs/promises';
+import { mkdir, readFile, readdir, rename, unlink, writeFile } from 'node:fs/promises';
 import { dirname, isAbsolute, join, relative, resolve, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { randomUUID } from 'node:crypto';
@@ -53,6 +53,8 @@ function validate(spec) {
   const ids = new Set();
   for (const role of spec.roles) {
     required(validId(role.id) && role.id.length <= 32 && !ids.has(role.id), 'Each role needs a unique lowercase id.');
+    required(role.archived === undefined || typeof role.archived === 'boolean', 'Invalid archive status for ' + role.id + '.');
+    required(role.id !== 'director' || !role.archived, 'The Director must remain on the team.');
     ids.add(role.id);
     for (const field of ['name', 'title', 'department']) {
       required(isText(role[field]), role.id + ' needs a ' + field + '.');
@@ -62,12 +64,15 @@ function validate(spec) {
     required(isText(role.instructions, 16000), role.id + ' needs project-specific instructions.');
     const { model, effort } = modelSettings(spec, role);
     if (model !== undefined) required(isText(model), role.id + ' has an invalid model for ' + spec.provider + '.');
-    const supported = ['low', 'medium', 'high', 'xhigh', 'max'];
-    if (spec.provider === 'codex') supported.push('none', 'minimal');
-    if (effort !== undefined) required(supported.includes(effort), role.id + ' has an invalid reasoning effort for ' + spec.provider + '.');
+    if (effort !== undefined) required(effortOptions(spec.provider).includes(effort), role.id + ' has an invalid reasoning effort for ' + spec.provider + '.');
     if (spec.provider === 'grok' && effort) required(model && model !== 'inherit' && !model.includes('['), role.id + ' needs an unqualified model ID when specifying a Grok effort.');
   }
   required(ids.has('director'), 'Use id "director" for the main Codex thread.');
+}
+
+function effortOptions(provider) {
+  const levels = ['low', 'medium', 'high', 'xhigh', 'max'];
+  return provider === 'codex' ? ['none', 'minimal', ...levels] : levels;
 }
 
 function agentName(spec, role) {
@@ -77,6 +82,13 @@ function agentName(spec, role) {
 
 function modelSettings(spec, role) {
   return role.models?.[spec.provider] ?? (spec.provider === 'codex' ? { model: role.model, effort: role.effort } : {});
+}
+
+function agentDirectory(provider, target) {
+  const client = providers[provider];
+  return client.folder
+    ? resolve((client.override && process.env[client.override]) || join(homedir(), client.folder), 'agents')
+    : join(target, 'roles');
 }
 
 function projectGuidance(spec) {
@@ -118,7 +130,7 @@ function agent(spec, role) {
 function director(spec, target) {
   const launch = 'node ' + JSON.stringify(join(target, 'studio.mjs').replaceAll('\\', '/'));
   const studioCommand = line => '    ' + launch + ' ' + line;
-  const roster = spec.roles.filter(role => role.id !== 'director')
+  const roster = spec.roles.filter(role => role.id !== 'director' && !role.archived)
     .map(role => '- ' + agentName(spec, role) + ' (' + role.name + ', ' + role.title + ') — ' + role.description);
   return [
     '# ' + spec.project + ' studio direction', '',
@@ -189,9 +201,7 @@ async function setup(specPath, root, studioHome, provider) {
   const defaultHome = process.env.LOCALAPPDATA ?? process.env.XDG_DATA_HOME ?? join(homedir(), '.local', 'share');
   const target = resolve(studioHome ?? join(defaultHome, 'BuildYourIndieTeam', 'teams'), spec.team);
   const client = providers[spec.provider];
-  const agents = client.folder
-    ? resolve((client.override && process.env[client.override]) || join(homedir(), client.folder), 'agents')
-    : join(target, 'roles');
+  const agents = agentDirectory(spec.provider, target);
   for (const directory of [target, agents]) {
     await rejectProjectPath(directory, spec.projectRoot);
   }
@@ -200,7 +210,7 @@ async function setup(specPath, root, studioHome, provider) {
   const localDefinitions = projectAgents ? await agentDefinitions(projectAgents, client.extension) : [];
   const personalDefinitions = await agentDefinitions(agents, client.extension);
   const registeredNames = new Set();
-  for (const role of spec.roles.filter(role => role.id !== 'director')) {
+  for (const role of spec.roles.filter(role => role.id !== 'director' && !role.archived)) {
     const registered = agentName(spec, role);
     required(!registeredNames.has(registered), 'Role names collide after provider normalization: ' + registered);
     registeredNames.add(registered);
@@ -262,6 +272,108 @@ async function record(id, values) {
   await atomic(join(runPath(id), order + '-' + randomUUID() + '.json'), json({ ...values, at: new Date(time).toISOString() }));
 }
 
+async function applyChanges(changes) {
+  const applied = [];
+  try {
+    for (const [file, before, after] of changes) {
+      if (before === after) continue;
+      required(await optional(file) === before, 'A studio file changed during the update. Reload and review it.');
+      if (after === null) await unlink(file);
+      else if (before === null) {
+        await mkdir(dirname(file), { recursive: true });
+        await writeFile(file, after, { flag: 'wx' });
+      } else await atomic(file, after);
+      applied.push([file, before, after]);
+    }
+  } catch (error) {
+    for (const [file, before, after] of applied.reverse()) {
+      if (await optional(file) !== after) continue;
+      if (before === null) await unlink(file);
+      else await atomic(file, before);
+    }
+    throw error;
+  }
+}
+
+async function configureWorker(action, id, values = {}) {
+  const path = join(source, 'studio.json');
+  const lock = join(source, 'roster-update.lock');
+  await writeFile(lock, String(process.pid), { flag: 'wx' }).catch(error => {
+    if (error.code === 'EEXIST') throw new Error('A roster change is already in progress.');
+    throw error;
+  });
+  try {
+    const contents = await optional(path);
+    const spec = JSON.parse(contents);
+    spec.provider ??= 'codex';
+    validate(spec);
+    const client = providers[spec.provider];
+    const directory = agentDirectory(spec.provider, source);
+    await rejectProjectPath(directory, spec.projectRoot);
+    const oldDirector = director(spec, source);
+    let role = spec.roles.find(item => item.id === id);
+    if (action === 'add') {
+      required(validId(id) && !role && id !== 'director', 'Use a unique lowercase worker ID.');
+      required(values && typeof values === 'object' && !Array.isArray(values), 'Provide a worker brief.');
+      const { name, title, department, description, instructions } = values;
+      const fallback = 'Use for ' + title + ' assignments in ' + department + '.';
+      role = { id, name, title, department, description: description ?? fallback, instructions };
+      spec.roles.push(role);
+    } else {
+      required(role && role.id !== 'director', 'Select an existing worker.');
+    }
+    const registered = agentName(spec, role);
+    const agentPath = join(directory, registered + client.extension);
+    const previous = await optional(agentPath);
+    if (action === 'add' || action === 'restore') {
+      required(action === 'add' || role.archived, 'This worker is already active.');
+      required(previous === null, 'An agent file already exists for this worker ID.');
+      const personal = await agentDefinitions(directory, client.extension);
+      const local = client.folder ? await agentDefinitions(join(spec.projectRoot, client.folder, 'agents'), client.extension) : [];
+      required(![...personal, ...local].some(item => item.name === registered || item.path.endsWith(sep + registered + client.extension)),
+        'An agent with this registered name already exists.');
+      for (const other of spec.roles) {
+        if (other !== role && !other.archived) required(agentName(spec, other) !== registered, 'Another worker has the same registered name.');
+      }
+      delete role.archived;
+    } else {
+      required(!role.archived, 'Restore this worker before changing its settings.');
+      required(previous !== null && previous === agent(spec, role), 'The local agent file differs from the generated definition. Review local edits before changing it.');
+      if (action === 'archive') {
+        role.archived = true;
+      } else {
+        required(action === 'model' && client.folder, 'Set the model in your client when using portable prompts.');
+        required(values && typeof values.model === 'string' && typeof values.effort === 'string', 'Provide a model and effort.');
+        const model = values.model.trim();
+        required(!/[\r\n]/.test(model) && model.length <= 200, 'Enter a model ID supported by the client.');
+        role.models = { ...role.models, [spec.provider]: {
+          ...(model ? { model } : {}),
+          ...(values.effort ? { effort: values.effort } : {})
+        } };
+      }
+    }
+    validate(spec);
+    const next = role.archived ? null : agent(spec, role);
+    const changes = [[agentPath, previous, next], [path, contents, json(spec)]];
+    if (action !== 'model') changes.push([join(source, 'DIRECTOR.md'), oldDirector, director(spec, source)]);
+    await applyChanges(changes);
+  } finally {
+    await unlink(lock);
+  }
+}
+
+async function requestJson(request) {
+  let size = 0;
+  const chunks = [];
+  for await (const chunk of request) {
+    size += chunk.length;
+    required(size <= 24 * 1024, 'The worker brief is too long.');
+    chunks.push(chunk);
+  }
+  try { return JSON.parse(Buffer.concat(chunks).toString('utf8')); }
+  catch { throw new Error('Invalid JSON in worker settings.'); }
+}
+
 async function runCommand() {
   if (command === 'setup') {
     required(args[0] && args[1], 'Usage: studio.mjs setup SPEC.json PROJECT_ROOT [TEAM_HOME]');
@@ -271,13 +383,21 @@ async function runCommand() {
     required((providerIndex < 0 || provider) && extra.length <= 1 && !extra[0]?.startsWith('--'), 'Usage: studio.mjs setup SPEC.json PROJECT_ROOT [TEAM_HOME] [--provider codex|claude|grok|manual]');
     return setup(args[0], resolve(args[1]), extra[0], provider);
   }
-  required(['start', 'mark', 'finish', 'serve'].includes(command), 'Commands: setup, start, mark, finish, serve');
+  required(['start', 'mark', 'finish', 'serve', 'worker'].includes(command), 'Commands: setup, start, mark, finish, serve, worker');
   const spec = await parse(join(source, 'studio.json'));
   spec.provider ??= 'codex';
   validate(spec);
   await rejectProjectPath(join(source, 'runs'), spec.projectRoot);
 
-  if (command === 'start') {
+  if (command === 'worker') {
+    const [action, id, model, effort] = args;
+    required(['add', 'archive', 'restore', 'model'].includes(action), 'Use worker add BRIEF.json, worker archive ID, worker restore ID, or worker model ID MODEL EFFORT.');
+    if (action === 'add') {
+      const details = await parse(resolve(id));
+      await configureWorker(action, details.id, details);
+    } else await configureWorker(action, id, { model: model ?? '', effort: effort ?? '' });
+    console.log('Roster updated.');
+  } else if (command === 'start') {
     required(isText(args[0], 300), 'Set a run title.');
     const time = Date.now();
     const id = time + '-' + randomUUID();
@@ -313,14 +433,42 @@ async function runCommand() {
       try {
         res.setHeader('Cache-Control', 'no-store');
         res.setHeader('Content-Security-Policy', "default-src 'self'; object-src 'none'; base-uri 'none'; frame-ancestors 'self'");
-        if (req.method !== 'GET') { res.writeHead(405).end(); return; }
         const url = new URL(req.url, 'http://localhost');
+        if (req.method === 'POST' && url.pathname === '/api/roster') {
+          const host = req.headers.host;
+          if (!['127.0.0.1:' + port, 'localhost:' + port].includes(host)
+            || req.headers.origin !== 'http://' + host
+            || req.headers['content-type'] !== 'application/json') {
+            res.writeHead(403).end();
+            return;
+          }
+          try {
+            const change = await requestJson(req);
+            required(change && ['add', 'archive', 'restore', 'model'].includes(change.action), 'Unknown roster action.');
+            await configureWorker(change.action, change.id, change);
+            res.writeHead(204).end();
+          } catch (error) {
+            res.writeHead(400, { 'Content-Type': 'application/json' }).end(json({ error: error.message }));
+          }
+          return;
+        }
+        if (req.method !== 'GET') { res.writeHead(405).end(); return; }
         if (url.pathname === '/api/studio') {
+          const current = await parse(join(source, 'studio.json'));
+          current.provider ??= 'codex';
           const ids = (await entries(join(source, 'runs'))).filter(id => runIdPattern.test(id)).sort().reverse();
           const requested = url.searchParams.get('run');
           const run = requested && ids.includes(requested) ? requested : ids[0];
           const recent = await Promise.all(ids.slice(0, 30).map(id => parse(join(runPath(id), 'run.json'))));
-          const payload = json({ project: spec.project, roomColors: spec.roomColors, roles: spec.roles.map(({ id, name, title, department, ...role }) => ({ id, name, title, department, ...modelSettings(spec, role) })), recent, run: run ? await readRun(run) : null });
+          const payload = json({
+            project: current.project,
+            provider: current.provider,
+            efforts: providers[current.provider]?.folder ? effortOptions(current.provider) : [],
+            roomColors: current.roomColors,
+            roles: current.roles.map(({ id, name, title, department, archived, ...role }) => ({ id, name, title, department, archived, ...modelSettings(current, role) })),
+            recent,
+            run: run ? await readRun(run) : null
+          });
           res.writeHead(200, { 'Content-Type': 'application/json' }).end(payload);
         } else if (Object.hasOwn(assets, url.pathname)) {
           const [name, type] = assets[url.pathname];

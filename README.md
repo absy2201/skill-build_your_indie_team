@@ -37,6 +37,8 @@ Open the localhost link printed by the dashboard command. Pass a port such as `5
 
 The dashboard displays updates reported by the Director. It shows department rooms, character and monitor animations, assignments, and run history. Use the assistant's native agent panel to inspect unreported thread activity. [Client and model setup](build-your-indie-team/references/codex.md) · [Dashboard reporting](build-your-indie-team/references/dashboard.md).
 
+Add or remove workers during the project from the floor. Removed workers keep their run history and can be restored. Select a worker to set its model and reasoning effort for future assignments. [Roster controls and CLI](build-your-indie-team/references/dashboard.md#change-the-roster)
+
 ## License
 
 [MIT](LICENSE)

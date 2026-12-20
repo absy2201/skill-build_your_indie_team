@@ -84,6 +84,8 @@ let selectedRun = '';
 let selectedRole = '';
 let snapshot;
 let signature = '';
+let settingsRole = '';
+let savingRoster = false;
 
 function state(value) {
   const node = make('span', 'state', statusLabel[value] ?? value);
@@ -100,10 +102,13 @@ function render() {
   byId('runs').value = selectedRun;
   byId('notice').textContent = run ? 'Director-reported progress · updated ' + new Date(events.at(-1)?.at ?? run.started).toLocaleTimeString() : 'Awaiting the first studio run.';
   const groups = [];
-  const byRole = Map.groupBy(roles, role => role.department);
+  const active = roles.filter(role => !role.archived);
+  const departments = [...new Set(roles.map(role => role.department))];
+  const byRole = Map.groupBy(active, role => role.department);
+  const usedSlots = new Set();
   for (const [department, members] of byRole) {
     const room = make('section', 'room');
-    room.dataset.color = snapshot.roomColors?.[department] ?? roomColors[groups.length % roomColors.length];
+    room.dataset.color = snapshot.roomColors?.[department] ?? roomColors[departments.indexOf(department) % roomColors.length];
     const header = make('header');
     header.append(make('h3', '', department), make('span', 'room-count', members.length + (members.length === 1 ? ' desk' : ' desks')));
     const desks = make('div', 'desks');
@@ -123,7 +128,10 @@ function render() {
       signal.textContent = monitorGlyph[value];
       signal.setAttribute('aria-hidden', 'true');
       info.append(signal, make('span', 'desk-name', role.name));
-      desk.append(workstation(roles.indexOf(role), value), info);
+      let slot = roles.indexOf(role) % 32;
+      while (usedSlots.size < 32 && usedSlots.has(slot)) slot = (slot + 1) % 32;
+      usedSlots.add(slot);
+      desk.append(workstation(slot, value), info);
       desk.addEventListener('click', () => {
         selectedRole = selectedRole === role.id ? '' : role.id;
         render();
@@ -143,6 +151,7 @@ function render() {
   const role = roles.find(item => item.id === selectedRole);
   byId('activity-title').textContent = role?.name ?? 'Activity';
   byId('run-title').textContent = [role?.title, run?.title].filter(Boolean).join(' · ');
+  renderRosterControls(role);
   const filtered = events.filter(item => !role || item.role === role.id).slice().reverse();
   const log = byId('events');
   log.replaceChildren();
@@ -163,6 +172,99 @@ function render() {
     log.append(item);
   }
 }
+
+function renderRosterControls(role) {
+  const controls = byId('worker-controls');
+  controls.hidden = !role || role.id === 'director' || Boolean(role.archived);
+  const settings = byId('worker-settings');
+  settings.hidden = !snapshot.efforts?.length;
+  const key = controls.hidden || settings.hidden ? '' : role.id + ':' + snapshot.provider;
+  if (key && key !== settingsRole) {
+    byId('worker-model').value = role.model ?? '';
+    const effort = byId('worker-effort');
+    effort.replaceChildren(new Option('Inherit or model default', ''), ...snapshot.efforts.map(value => new Option(value, value)));
+    effort.value = role.effort ?? '';
+  }
+  settingsRole = key;
+
+  const former = snapshot.roles.filter(item => item.archived);
+  byId('archive').hidden = !former.length;
+  byId('archived-workers').replaceChildren(...former.map(item => {
+    const row = make('li');
+    const restore = make('button', '', 'Restore');
+    restore.type = 'button';
+    restore.setAttribute('aria-label', 'Restore ' + item.name);
+    restore.addEventListener('click', () => changeRoster({ action: 'restore', id: item.id }, 'Restored ' + item.name + '.'));
+    row.append(make('span', '', item.name), restore);
+    return row;
+  }));
+}
+
+async function changeRoster(change, success, message = byId('roster-result')) {
+  if (savingRoster) return false;
+  savingRoster = true;
+  message.hidden = false;
+  message.textContent = 'Saving…';
+  try {
+    const response = await fetch('/api/roster', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(change)
+    });
+    if (!response.ok) {
+      const error = await response.json().catch(() => ({}));
+      throw new Error(error.error ?? 'Could not update the roster.');
+    }
+    if (change.action === 'archive' && selectedRole === change.id) selectedRole = '';
+    else if (change.action === 'add' || change.action === 'restore') selectedRole = change.id;
+    settingsRole = '';
+    await refresh();
+    message.textContent = success;
+    return true;
+  } catch (error) {
+    message.textContent = error.message;
+    return false;
+  } finally {
+    savingRoster = false;
+  }
+}
+
+byId('add-worker').addEventListener('click', () => {
+  if (!snapshot) return;
+  const names = [...new Set(snapshot.roles.filter(role => !role.archived).map(role => role.department))];
+  byId('departments').replaceChildren(...names.map(name => new Option(name, name)));
+  byId('new-error').hidden = true;
+  byId('worker-dialog').showModal();
+});
+byId('cancel-worker').addEventListener('click', () => byId('worker-dialog').close());
+byId('worker-form').addEventListener('submit', async event => {
+  event.preventDefault();
+  const details = Object.fromEntries([...new FormData(event.currentTarget)].map(([key, value]) => [key, value.trim()]));
+  const stem = details.name.normalize('NFKD').toLowerCase()
+    .replace(/[^a-z0-9]+/g, '-').replace(/^[^a-z]+|-+$/g, '').slice(0, 24) || 'worker';
+  const used = new Set(snapshot.roles.map(role => role.id));
+  let id = stem;
+  for (let index = 2; id === 'director' || used.has(id); index++) id = stem + '-' + index;
+  const saved = await changeRoster({ ...details, action: 'add', id }, 'Added ' + details.name + '.', byId('new-error'));
+  if (saved) {
+    byId('worker-form').reset();
+    byId('worker-dialog').close();
+  }
+});
+byId('archive-worker').addEventListener('click', () => {
+  const role = snapshot.roles.find(item => item.id === selectedRole);
+  if (!role || !window.confirm('Remove ' + role.name + ' from future assignments? Their activity will stay in the run history.')) return;
+  changeRoster({ action: 'archive', id: role.id }, 'Removed ' + role.name + ' from the active team.');
+});
+byId('worker-settings').addEventListener('submit', event => {
+  event.preventDefault();
+  changeRoster({
+    action: 'model',
+    id: selectedRole,
+    model: byId('worker-model').value.trim(),
+    effort: byId('worker-effort').value
+  }, 'Saved for future delegations.');
+});
 
 async function refresh() {
   const query = '?run=' + encodeURIComponent(selectedRun);

@@ -32,3 +32,7 @@ Recommend the optional [Matt Pocock skills](https://github.com/mattpocock/skills
 The main thread is the Director. Open the team instructions for the current project and use the exact registered worker names when delegating. Route independent work with a clear outcome. Give each worker the applicable project instruction paths and checks. Have workers read the current rules for their own files and return the commands and observed outcomes. Give shared scenes, manifests, and interfaces a single writer. Stage dependent tasks and use isolated worktrees where appropriate for concurrent edits.
 
 Use the reporting commands in `DIRECTOR.md` to record assignments, actual spawn results, review, blocks, and outcomes. Give QA the acceptance criteria and have it verify the integrated result. The Director integrates and runs the relevant combined project checks. The dashboard shows reported activity. Use the assistant's agent panel for native thread activity.
+
+## Change an installed team
+
+When the user requests a staffing or model change, update the matching local team through the dashboard or its [worker commands](references/dashboard.md#change-the-roster). Collect the new worker's role, department, and responsibilities before adding it. Verify that the Director roster and client agent files agree with the dashboard and that prior run history is still available.

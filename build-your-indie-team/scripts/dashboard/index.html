@@ -16,15 +16,41 @@
   <main>
     <section class="screen-bar" aria-label="Studio controls">
       <div id="notice" role="status"></div>
-      <div class="run-picker"><label for="runs">Run</label><select id="runs"><option value="">Latest run</option></select></div>
+      <div class="run-picker">
+        <label for="runs">Run</label><select id="runs"><option value="">Latest run</option></select>
+        <button id="add-worker" type="button">Add worker</button>
+      </div>
     </section>
     <section class="board" aria-label="Departments">
       <div id="floor" class="floor"></div>
       <aside class="activity">
         <header><h2 id="activity-title">Activity</h2><p id="run-title"></p></header>
+        <section id="worker-controls" hidden aria-label="Worker controls">
+          <form id="worker-settings" hidden>
+            <label for="worker-model">Model ID</label>
+            <input id="worker-model" maxlength="200" autocomplete="off" placeholder="Inherit">
+            <label for="worker-effort">Reasoning effort</label>
+            <select id="worker-effort"></select>
+            <button type="submit">Save settings</button>
+          </form>
+          <button id="archive-worker" type="button">Remove from team</button>
+        </section>
+        <p id="roster-result" role="status" hidden></p>
         <div id="events"></div>
+        <details id="archive" hidden><summary>Former workers</summary><ul id="archived-workers"></ul></details>
       </aside>
     </section>
   </main>
+  <dialog id="worker-dialog">
+    <form id="worker-form">
+      <h2>Add worker</h2>
+      <label for="new-name">Name</label><input id="new-name" name="name" required maxlength="200">
+      <label for="new-title">Role</label><input id="new-title" name="title" required maxlength="200">
+      <label for="new-department">Department</label><input id="new-department" name="department" list="departments" required maxlength="200"><datalist id="departments"></datalist>
+      <label for="new-instructions">Responsibilities</label><textarea id="new-instructions" name="instructions" required rows="3" maxlength="16000"></textarea>
+      <p id="new-error" role="alert" hidden></p>
+      <footer><button id="cancel-worker" type="button">Cancel</button><button type="submit">Add worker</button></footer>
+    </form>
+  </dialog>
 </body>
 </html>

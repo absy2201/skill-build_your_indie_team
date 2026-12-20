@@ -8,4 +8,21 @@ The floor groups desks in pairs inside each department room and includes 32 dist
 
 Rooms cycle through a palette by default. To set particular colors, add a `roomColors` object to the team brief, keyed by department name. Available colors are `violet`, `teal`, `rose`, `blue`, `amber`, `moss`, `plum`, and `slate`. For example, `"roomColors": {"Engineering": "teal", "QA": "moss"}`.
 
+## Change the roster
+
+Choose **Add worker** and enter a name, role, department, and responsibilities. Select a desk to **Remove from team** or update its **Model ID** and **Reasoning effort**. Removed workers leave the active roster and the Director's delegation list. Their prior reports remain available and **Former workers** allows restoration. A removal does not stop an already-running assignment.
+
+For Codex, Claude Code, and Grok Build, model changes update that worker's generated client definition. Use an ID and effort supported by that client and account. Leave either field blank for the client's inheritance or model default. Open or refresh the Director session if the client has cached its agent catalog. For Grok Build, provide a specific model ID to set its per-worker effort. Set models within your client when using portable prompts.
+
+The same local team can be changed from a shell. Run these commands with the installed team's `studio.mjs`:
+
+```text
+node PATH_TO_TEAM/studio.mjs worker add PATH_TO_WORKER_BRIEF.json
+node PATH_TO_TEAM/studio.mjs worker archive WORKER_ID
+node PATH_TO_TEAM/studio.mjs worker restore WORKER_ID
+node PATH_TO_TEAM/studio.mjs worker model WORKER_ID MODEL_ID EFFORT
+```
+
+A worker brief uses `id`, `name`, `title`, `department`, and `instructions`, as in a worker entry in the [example studio spec](../assets/studio.example.json). The update checks for edits to generated agent or Director files before replacing them.
+
 Keep raw prompts, credentials, and private evidence out of status summaries. The project directory is used to scope the Director and workers and is not served to the dashboard.

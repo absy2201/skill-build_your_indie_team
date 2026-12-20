@@ -33,6 +33,16 @@ main { max-width: 1220px; margin: auto; padding: 11px clamp(8px, 2vw, 24px) 35px
 .screen-bar { justify-content: space-between; margin-bottom: 9px; }
 .run-picker { font-size: 11px; color: var(--muted); }
 select, input, textarea { color: inherit; background: #171c2a; border: 1px solid #414659; padding: 5px 6px; font: inherit; }
+.run-picker button, .activity button, dialog button {
+  color: #f0f1f5;
+  background: #273143;
+  border: 1px solid #4b596f;
+  padding: 4px 7px;
+  font: inherit;
+  cursor: pointer;
+}
+.run-picker button:hover, .activity button:hover, dialog button:hover { background: #354359; }
+#add-worker { white-space: nowrap; }
 .run-picker select { max-width: min(32vw, 220px); }
 .board { display: grid; grid-template-columns: minmax(0, 1fr) minmax(164px, 208px); gap: 10px; align-items: start; }
 .floor { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(204px, 100%), 1fr)); gap: 8px; align-items: start; }
@@ -137,4 +147,20 @@ select, input, textarea { color: inherit; background: #171c2a; border: 1px solid
 .event-head { display: flex; justify-content: space-between; gap: 6px; }
 .event strong { font-size: 11px; }
 .event time { display: block; margin-top: 5px; color: var(--muted); font: 9px/1.3 ui-monospace, monospace; }
+#worker-controls { padding: 8px 9px; border-bottom: 1px solid var(--line); }
+#worker-settings, dialog form { display: grid; gap: 5px; font-size: 11px; }
+#worker-settings[hidden] { display: none; }
+#worker-settings button { justify-self: start; margin: 3px 0; }
+#archive-worker { margin-top: 5px; color: #f1bbb7; }
+#roster-result { margin: 6px 9px; color: var(--mint); }
+#archive { padding: 7px 9px; border-top: 1px solid var(--line); font-size: 11px; }
+#archive summary { cursor: pointer; }
+#archived-workers { display: grid; gap: 5px; margin: 7px 0 0; padding: 0; list-style: none; }
+#archived-workers li { display: flex; align-items: center; justify-content: space-between; gap: 5px; }
+dialog { width: min(360px, calc(100% - 24px)); color: #edf0f5; border: 1px solid #57617b; background: #23293b; padding: 14px; }
+dialog::backdrop { background: #0b0e19d4; }
+dialog form h2 { margin-bottom: 4px; }
+dialog textarea { resize: vertical; }
+dialog footer { display: flex; justify-content: flex-end; gap: 6px; margin-top: 5px; }
+#new-error { color: #ffc0b1; }
 @media (max-width: 650px) { .board { grid-template-columns: 1fr; } }
