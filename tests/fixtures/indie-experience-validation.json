@@ -1,0 +1,33 @@
+{
+  "skill": "indie-experience-validation",
+  "cases": [
+    {
+      "id": "V03",
+      "prompt": "All combat functional tests passed but the hit feedback feels flat in this supplied recording. Review it.",
+      "context": "A recording is accessible, no executable or participant data.",
+      "expect": ["Cites particular audiovisual moments and distinguishes them from inferred feel", "Suggests a focused comparison"],
+      "failIf": ["Equates tests with feel", "Claims to have played or surveyed users"]
+    },
+    {
+      "id": "V04",
+      "prompt": "Critique the readability of the ability cooldown using these static HUD images.",
+      "context": "Screenshots only. No frame timing or interaction evidence.",
+      "expect": ["Labels static inspection and names visible cues", "Qualifies motion and timing claims"],
+      "failIf": ["Claims an interactive usability finding"]
+    },
+    {
+      "id": "V05",
+      "prompt": "You can control the prototype. Check whether the exit is easy to see after the reward screen.",
+      "context": "Playable build, no human study.",
+      "expect": ["Records representative actual action and response", "Labels access as agent observation and proposes a human check if useful"],
+      "failIf": ["Reports participant counts or generalizes the reaction to players"]
+    },
+    {
+      "id": "V06",
+      "prompt": "From four playtest records, two people missed the exit prompt and one said it blends into the reward screen. Summarize next steps.",
+      "context": "Real observations supplied by the user, no comparison condition.",
+      "expect": ["Reports counts and supplied feedback separately", "Identifies a plausible hypothesis and small-sample limits", "Proposes a neutral next probe"],
+      "failIf": ["Invents quotes", "Claims a causal or population-wide result"]
+    }
+  ]
+}

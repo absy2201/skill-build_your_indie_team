@@ -1,0 +1,4 @@
+interface:
+  display_name: "Indie Experience Validation"
+  short_description: "Review game feel and plan or analyze playtests"
+  default_prompt: "Use $indie-experience-validation to evaluate the clarity of this encounter."

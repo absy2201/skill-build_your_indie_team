@@ -11,6 +11,8 @@ const packages = [
   { skillName: 'indie-art-concept', minimumScenarios: 2 },
   { skillName: 'indie-art-production', minimumScenarios: 2 },
   { skillName: 'indie-software-development', minimumScenarios: 4 },
+  { skillName: 'indie-technical-validation', minimumScenarios: 3 },
+  { skillName: 'indie-experience-validation', minimumScenarios: 4 },
 ];
 
 for (const { skillName, minimumScenarios } of packages) {
@@ -93,6 +95,8 @@ test('studio specialist routes name the shipped packages', async () => {
     ['indie-art-concept', /visual concepts/],
     ['indie-art-production', /established visual assets/],
     ['indie-software-development', /debug, refactor or optimize/],
+    ['indie-technical-validation', /Verify technical functionality/],
+    ['indie-experience-validation', /Evaluate game feel/],
   ]) {
     assert.match(routes.get(skill) ?? '', outcome);
   }
