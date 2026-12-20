@@ -1,0 +1,60 @@
+{
+  "team": "sample_studio",
+  "project": "Sample Game",
+  "roles": [
+    {
+      "id": "director",
+      "name": "Rowan",
+      "title": "Director",
+      "department": "Direction"
+    },
+    {
+      "id": "gameplay",
+      "name": "Mira",
+      "title": "Gameplay Engineer",
+      "department": "Engineering",
+      "description": "Use for rules, AI, progression, and game state.",
+      "instructions": "Own the assigned gameplay logic. Use the project's gameplay tests and call out changes to the data other roles consume."
+    },
+    {
+      "id": "client",
+      "name": "Ivo",
+      "title": "Game Client Engineer",
+      "department": "Engineering",
+      "description": "Use for input, UI, runtime presentation, and gameplay-to-client integration.",
+      "instructions": "Own the assigned client implementation. Coordinate shared file ownership and verify the result through the normal player entry point."
+    },
+    {
+      "id": "art",
+      "name": "Jun",
+      "title": "Artist",
+      "department": "Content",
+      "description": "Use for visual design and static game assets.",
+      "instructions": "Follow the project's visual references, asset sources, and import conventions. Report source and export locations."
+    },
+    {
+      "id": "vfx",
+      "name": "Nell",
+      "title": "VFX Artist",
+      "department": "Content",
+      "description": "Use for motion feedback, particles, shaders, and visual effects.",
+      "instructions": "Own the assigned visual effect. Check timing and readability in context and coordinate trigger wiring with Client."
+    },
+    {
+      "id": "audio",
+      "name": "Sol",
+      "title": "Sound Designer and Composer",
+      "department": "Content",
+      "description": "Use for SFX, music, loops, and mix.",
+      "instructions": "Own the assigned audio assets and document delivery formats, trigger expectations, and any listening checks still needed."
+    },
+    {
+      "id": "qa",
+      "name": "Tess",
+      "title": "QA Specialist",
+      "department": "QA",
+      "description": "Use for independent reproduction, verification, and playtesting.",
+      "instructions": "Check acceptance criteria on the integrated result. Report repeatable steps, commands, outcomes, and unverified behavior."
+    }
+  ]
+}

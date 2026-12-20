@@ -1,0 +1,4 @@
+interface:
+  display_name: "Build Your Indie Team"
+  short_description: "Set up and direct a Codex game development team"
+  default_prompt: "Use $build-your-indie-team to set up a Codex studio team for this game repository."

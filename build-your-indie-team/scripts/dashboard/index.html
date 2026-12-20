@@ -1,0 +1,31 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="theme-color" content="#111421">
+  <title>Studio Floor</title>
+  <link rel="stylesheet" href="/style.css">
+  <script src="/floor.js" defer></script>
+</head>
+<body>
+  <header class="top">
+    <div class="identity"><span class="brand-icon" aria-hidden="true">▦</span><div><div class="eyebrow">BUILD YOUR INDIE TEAM</div><h1 id="project">Studio Floor</h1></div></div>
+    <div class="connection"><span class="lamp" aria-hidden="true"></span><span id="connection">Connecting</span></div>
+  </header>
+  <main>
+    <section class="screen-bar" aria-label="Studio controls">
+      <div><div class="eyebrow">STUDIO MONITOR</div><h2>Studio floor</h2></div>
+      <div class="run-picker"><label for="runs">Run</label><select id="runs"><option value="">Latest run</option></select></div>
+    </section>
+    <div id="notice" role="status"></div>
+    <section class="board" aria-label="Departments">
+      <div id="floor" class="floor"></div>
+      <aside class="activity">
+        <header><span class="eyebrow">RUN LOG</span><h2>Activity</h2><p id="run-title"></p></header>
+        <div id="events"></div>
+      </aside>
+    </section>
+  </main>
+</body>
+</html>
