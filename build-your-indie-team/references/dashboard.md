@@ -10,9 +10,11 @@ Rooms cycle through a palette by default. To set particular colors, add a `roomC
 
 ## Change the roster
 
-Choose **Add worker** and enter a name, role, department, and responsibilities. Select a desk to **Remove from team** or update its **Model ID** and **Reasoning effort**. Removed workers leave the active roster and the Director's delegation list. Their prior reports remain available and **Former workers** allows restoration. A removal does not stop an already-running assignment.
+Choose **Add worker** and enter a name, role, department, and responsibilities. The dashboard installs the native worker definition and updates `DIRECTOR.md`. Select the desk to see the registered agent ID the Director can delegate to. Removed workers leave the active roster and the Director's delegation list. Their prior reports remain available and **Former workers** allows restoration. A removal does not stop an already-running assignment.
 
-For Codex, Claude Code, and Grok Build, model changes update that worker's generated client definition. Use an ID and effort supported by that client and account. Leave either field blank for the client's inheritance or model default. Open or refresh the Director session if the client has cached its agent catalog. For Grok Build, provide a specific model ID to set its per-worker effort. Set models within your client when using portable prompts.
+For Codex, Claude Code, and Grok Build, select a worker to change the model and effort in its generated client definition. Use an ID and effort supported by your account. Leave either field blank to inherit or use the model default. Open or refresh the Director session if the client has cached its agent catalog. For Grok Build, provide a specific model ID to set its per-worker effort. Set models within your client when using portable prompts.
+
+Select the Director to save model and effort preferences in the team configuration and `DIRECTOR.md`. Apply them through the model controls of the main conversation. Saving a preference does not switch the model in a running session.
 
 The same local team can be changed from a shell. Run these commands with the installed team's `studio.mjs`:
 

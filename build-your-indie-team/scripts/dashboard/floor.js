@@ -175,9 +175,15 @@ function render() {
 
 function renderRosterControls(role) {
   const controls = byId('worker-controls');
-  controls.hidden = !role || role.id === 'director' || Boolean(role.archived);
+  const director = role?.id === 'director';
   const settings = byId('worker-settings');
   settings.hidden = !snapshot.efforts?.length;
+  controls.hidden = !role || Boolean(role.archived) || (director && settings.hidden);
+  byId('archive-worker').hidden = director;
+  byId('director-preferences').hidden = !director;
+  const registration = byId('worker-registration');
+  registration.hidden = !role?.registeredName;
+  registration.textContent = role?.registeredName ? 'Agent ID: ' + role.registeredName : '';
   const key = controls.hidden || settings.hidden ? '' : role.id + ':' + snapshot.provider;
   if (key && key !== settingsRole) {
     byId('worker-model').value = role.model ?? '';
@@ -263,7 +269,9 @@ byId('worker-settings').addEventListener('submit', event => {
     id: selectedRole,
     model: byId('worker-model').value.trim(),
     effort: byId('worker-effort').value
-  }, 'Saved for future delegations.');
+  }, selectedRole === 'director'
+    ? 'Preferences saved. Use the chat’s model controls to apply them.'
+    : 'Saved for future delegations.');
 });
 
 async function refresh() {

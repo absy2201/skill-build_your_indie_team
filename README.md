@@ -24,7 +24,16 @@ Workers receive the project's applicable architecture, content, and verification
 
 For debugging, test-driven development, architecture, and review, we recommend [Matt Pocock's skills suite](https://github.com/mattpocock/skills) as an optional companion. The Director and workers use relevant skills when they are available in the local client. [Setup and client notes](build-your-indie-team/references/codex.md#optional-matt-pocock-skills)
 
-## Run it directly
+## Use the studio
+
+1. Open the localhost dashboard printed by setup. Pass another port after `serve` to open two projects at once.
+2. Start a local assistant conversation in the game checkout and tell it to act as Director using the team's generated `DIRECTOR.md`. The Director rereads this file before staffing a task.
+3. Give the Director a project task, such as “Have the Gameplay Engineer and QA investigate why a capture sometimes scores twice.” Use the registered agent ID shown on a worker's desk details when assigning work by name.
+4. Use **Add worker** for a new specialist. This writes a client agent definition and adds the worker to `DIRECTOR.md`. If your current client session has cached its agent list, refresh it or start a fresh local session before delegating. The Director's reports populate the run log.
+
+Select a worker to save the model and effort used for future delegations. Select the Director to save preferences for the main thread, then apply them in your assistant's model controls. The live Director uses the model and effort selected in its conversation. [Client and model setup](build-your-indie-team/references/codex.md)
+
+## Run setup directly
 
 Copy [the example brief](build-your-indie-team/assets/studio.example.json), customize it, and keep it outside the game project. From this repository:
 
@@ -32,8 +41,6 @@ Copy [the example brief](build-your-indie-team/assets/studio.example.json), cust
 node build-your-indie-team/scripts/studio.mjs setup PATH_TO_BRIEF.json PATH_TO_GAME_PROJECT --provider codex
 node PATH_TO_GENERATED_TEAM_FOLDER/studio.mjs serve
 ```
-
-Open the localhost link printed by the dashboard command. Pass a port such as `5175` after `serve` to run a second team's dashboard at the same time. Then open a fresh local thread in the game project and ask it to act as Director using the generated `DIRECTOR.md`.
 
 The dashboard displays updates reported by the Director. It shows department rooms, character and monitor animations, assignments, and run history. Use the assistant's native agent panel to inspect unreported thread activity. [Client and model setup](build-your-indie-team/references/codex.md) · [Dashboard reporting](build-your-indie-team/references/dashboard.md).
 

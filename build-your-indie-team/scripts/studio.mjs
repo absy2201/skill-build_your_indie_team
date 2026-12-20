@@ -59,13 +59,14 @@ function validate(spec) {
     for (const field of ['name', 'title', 'department']) {
       required(isText(role[field]), role.id + ' needs a ' + field + '.');
     }
-    if (role.id === 'director') continue;
-    required(isText(role.description, 1000), role.id + ' needs a routing description.');
-    required(isText(role.instructions, 16000), role.id + ' needs project-specific instructions.');
+    if (role.id !== 'director') {
+      required(isText(role.description, 1000), role.id + ' needs a routing description.');
+      required(isText(role.instructions, 16000), role.id + ' needs project-specific instructions.');
+    }
     const { model, effort } = modelSettings(spec, role);
     if (model !== undefined) required(isText(model), role.id + ' has an invalid model for ' + spec.provider + '.');
     if (effort !== undefined) required(effortOptions(spec.provider).includes(effort), role.id + ' has an invalid reasoning effort for ' + spec.provider + '.');
-    if (spec.provider === 'grok' && effort) required(model && model !== 'inherit' && !model.includes('['), role.id + ' needs an unqualified model ID when specifying a Grok effort.');
+    if (spec.provider === 'grok' && role.id !== 'director' && effort) required(model && model !== 'inherit' && !model.includes('['), role.id + ' needs an unqualified model ID when specifying a Grok effort.');
   }
   required(ids.has('director'), 'Use id "director" for the main Codex thread.');
 }
@@ -127,20 +128,25 @@ function agent(spec, role) {
   return lines.join('\n') + '\n';
 }
 
-function director(spec, target) {
+function director(spec, target, legacy = false) {
   const launch = 'node ' + JSON.stringify(join(target, 'studio.mjs').replaceAll('\\', '/'));
   const studioCommand = line => '    ' + launch + ' ' + line;
   const roster = spec.roles.filter(role => role.id !== 'director' && !role.archived)
     .map(role => '- ' + agentName(spec, role) + ' (' + role.name + ', ' + role.title + ') — ' + role.description);
+  const { model, effort } = modelSettings(spec, spec.roles.find(role => role.id === 'director'));
   return [
     '# ' + spec.project + ' studio direction', '',
     'Project folder: ' + spec.projectRoot, 'Client: ' + providers[spec.provider].title, '',
     'You are the Director in the main assistant thread. Define the outcome and delegate independent work to the relevant named workers. Give each assignment a deliverable, the allowed edit scope, and dependencies. Assign shared files to a single writer. Integrate the changes and run the relevant project checks.', '',
+    ...(!legacy && (model || effort) ? [
+      'Director preferences for the main session: model ' + (model ?? 'client default') + ', effort ' + (effort ?? 'client default') + '. Apply these through the client’s model controls.', ''
+    ] : []),
     '## Project instructions and verification', '',
     projectGuidance(spec), '',
     'Name the relevant guidance and verification expectations in each assignment. Review the worker’s evidence and any integration gaps before marking the assignment complete. Report outstanding failures and unrun checks against the project’s own acceptance criteria.', '',
     'Name the relevant installed skill in a delegation brief when it fits. If the worker cannot discover that skill through its client, give it the installed SKILL.md path when accessible. Use existing project workflow configuration for skills that need it.', '',
     '## Roster', '',
+    ...(!legacy ? ['Read this file again before staffing each task so additions and removals are reflected. Delegate using the registered names below. If a new worker is absent from the client’s catalog, refresh the catalog or open a fresh session and return the actual delegation outcome.', ''] : []),
     ...roster, '',
     ...(spec.provider === 'manual'
       ? ['Worker prompts are in the roles folder next to this file. Use your client’s supported delegation feature or have the user run those prompts in separate conversations. Record only work you can confirm.', '']
@@ -295,6 +301,24 @@ async function applyChanges(changes) {
   }
 }
 
+function saveModelSettings(spec, role, values) {
+  required(values && typeof values.model === 'string' && typeof values.effort === 'string', 'Provide a model and effort.');
+  const model = values.model.trim();
+  required(!/[\r\n]/.test(model) && model.length <= 200, 'Enter a model ID supported by the client.');
+  role.models = { ...role.models, [spec.provider]: {
+    ...(model ? { model } : {}),
+    ...(values.effort ? { effort: values.effort } : {})
+  } };
+}
+
+async function currentDirector(spec) {
+  const path = join(source, 'DIRECTOR.md');
+  const original = await optional(path);
+  required(original === director(spec, source) || original === director(spec, source, true),
+    'The local Director file differs from the generated instructions. Review local edits before changing it.');
+  return [path, original];
+}
+
 async function configureWorker(action, id, values = {}) {
   const path = join(source, 'studio.json');
   const lock = join(source, 'roster-update.lock');
@@ -310,8 +334,16 @@ async function configureWorker(action, id, values = {}) {
     const client = providers[spec.provider];
     const directory = agentDirectory(spec.provider, source);
     await rejectProjectPath(directory, spec.projectRoot);
-    const oldDirector = director(spec, source);
     let role = spec.roles.find(item => item.id === id);
+    if (role?.id === 'director' && action === 'model') {
+      required(client.folder, 'Set the Director preferences in the assistant used for this portable team.');
+      const current = await currentDirector(spec);
+      saveModelSettings(spec, role, values);
+      validate(spec);
+      await applyChanges([[path, contents, json(spec)], [...current, director(spec, source)]]);
+      return;
+    }
+    const current = action === 'model' ? null : await currentDirector(spec);
     if (action === 'add') {
       required(validId(id) && !role && id !== 'director', 'Use a unique lowercase worker ID.');
       required(values && typeof values === 'object' && !Array.isArray(values), 'Provide a worker brief.');
@@ -343,19 +375,13 @@ async function configureWorker(action, id, values = {}) {
         role.archived = true;
       } else {
         required(action === 'model' && client.folder, 'Set the model in your client when using portable prompts.');
-        required(values && typeof values.model === 'string' && typeof values.effort === 'string', 'Provide a model and effort.');
-        const model = values.model.trim();
-        required(!/[\r\n]/.test(model) && model.length <= 200, 'Enter a model ID supported by the client.');
-        role.models = { ...role.models, [spec.provider]: {
-          ...(model ? { model } : {}),
-          ...(values.effort ? { effort: values.effort } : {})
-        } };
+        saveModelSettings(spec, role, values);
       }
     }
     validate(spec);
     const next = role.archived ? null : agent(spec, role);
     const changes = [[agentPath, previous, next], [path, contents, json(spec)]];
-    if (action !== 'model') changes.push([join(source, 'DIRECTOR.md'), oldDirector, director(spec, source)]);
+    if (current) changes.push([...current, director(spec, source)]);
     await applyChanges(changes);
   } finally {
     await unlink(lock);
@@ -465,7 +491,12 @@ async function runCommand() {
             provider: current.provider,
             efforts: providers[current.provider]?.folder ? effortOptions(current.provider) : [],
             roomColors: current.roomColors,
-            roles: current.roles.map(({ id, name, title, department, archived, ...role }) => ({ id, name, title, department, archived, ...modelSettings(current, role) })),
+            roles: current.roles.map(role => {
+              const { id, name, title, department, archived } = role;
+              const registeredName = providers[current.provider]?.folder && id !== 'director' && !archived
+                ? agentName(current, role) : undefined;
+              return { id, name, title, department, archived, registeredName, ...modelSettings(current, role) };
+            }),
             recent,
             run: run ? await readRun(run) : null
           });

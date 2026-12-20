@@ -29,7 +29,9 @@ Reuse the project's existing issue tracker, triage labels, and domain docs. Cons
 
 ## Model and effort
 
-Use worker fields under `models.<provider>`, for example `"models": {"codex":{"model":"gpt-6.2-sol","effort":"high"},"claude":{"model":"sonnet","effort":"high"}}`. The top-level worker fields `model` and `effort` remain available for Codex. Use models supported by the chosen account and client. Grok Build requires a specific model ID to specify effort in the generated worker configuration. Set the Director's model and effort in the main thread.
+Use role fields under `models.<provider>`, for example `"models": {"codex":{"model":"gpt-6.2-sol","effort":"high"},"claude":{"model":"sonnet","effort":"high"}}`. The top-level `model` and `effort` fields remain available for Codex. Use models supported by the chosen account and client. Grok Build requires a specific model ID to specify effort in a generated worker configuration.
+
+The Director is the main conversation. Saving Director preferences in the dashboard records them in `DIRECTOR.md`. Set the active model and effort in the client, such as the [model controls under the Codex composer](https://learn.chatgpt.com/docs/models#choose-a-model).
 
 Use more reasoning for difficult gameplay changes, cross-system integration, and ambiguous regressions. Routine asset processing and known QA checklists usually need less. Specialist authoring still depends on the tools connected to Codex and available on the project machine.
 
