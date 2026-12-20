@@ -44,6 +44,8 @@ Select the shortest sequence that delivers the requested result. `→` denotes a
 
 ## Illustrative routes
 
+For design-led requests, load `indie-game-design` and let its entrypoint select the method. A request to model a progression curve uses its balance reference. A request about how the current build feels starts with experience validation and can return to design when observations identify a rule to revisit.
+
 - “What would make a stalker enemy interesting?” → game design, optionally visual concept as idea generator, lightweight or standard exploration; no production. A user-supplied mood image is sufficient context to discuss visual implications; don't require a GDD.
 - “Implement the approved stalker enemy with its existing character model” → software lead with relevant design rules, existing art production/integration as needed, technical validation, then experience validation for how threatening the result appears/behaves. Ask only materially unresolved behavior or production decisions.
 - “Make this sprite less noisy” → concept review if the visual change isn't clear, otherwise art production; lightweight for a small reversible revision. In-game readability check if actual target and tools available.

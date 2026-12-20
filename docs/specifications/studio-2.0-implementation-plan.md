@@ -94,4 +94,6 @@ Use the existing published `feat/studio-2.0` branch. Main stays unchanged until 
 
 ## 6. Current status and next action
 
-Phase 1 defines interfaces and acceptance criteria; it has not added runtime or actual skill implementations. First implementation slice: `indie-studio-mode/SKILL.md` and focused routing/depth/handoff/evidence references with portable cross-skill discovery and honest missing-method fallback. Write routing fixtures R01, R03–R08 alongside the router, initially evaluating only the orchestrator's declared behavior where leaves do not exist. Then implement the design skill, validate direct invocation and connect the first real router-to-vertical workflow. Defer installer/runtime and dashboard changes until these methods earn their integration complexity.
+The research and contracts are in place. `indie-studio-mode` and `indie-game-design` ship as source packages with [router evaluation](../evaluations/studio-mode-phase-2.md) and [design evaluation](../evaluations/game-design-phase-3.md). Fresh-model and client activation coverage for the design package remain open.
+
+Phase 4 adds separate concept and production methods. Installer, runtime and dashboard integration follow in Phase 7.
