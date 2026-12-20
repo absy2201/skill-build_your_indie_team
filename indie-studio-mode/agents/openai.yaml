@@ -1,0 +1,4 @@
+interface:
+  display_name: "Indie Studio Mode"
+  short_description: "Coordinate creative and technical game development"
+  default_prompt: "Use $indie-studio-mode to choose and execute the appropriate workflow for my game development task."
