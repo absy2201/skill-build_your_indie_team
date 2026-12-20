@@ -41,7 +41,9 @@ Run scenarios with direct vertical, router+vertical and plain baseline (when com
 
 Use a disposable game checkout, real or simulated provider configurations, actual installation and update commands, then inspect dashboard in browser as appropriate. Test real clients only when available and authorized. Verify selected methods load, actual delegation works when supported, manual/sequential fallback works, run summaries and evidence status are accurate, and the user can configure their team. Review representative creative artifacts at target size/context and compare creative critique to technical findings. Where human playtesting is needed, give user an appropriate plan or evaluate real provided human data; never use synthetic participants to pass a study.
 
-## 3. Evaluation fixtures (proposed, not yet executed)
+## 3. Evaluation fixtures
+
+This table defines scenarios and acceptance conditions. See the [verification record](../evaluations/studio-2.0-release.md) and per-skill evaluations for observed outcomes and remaining coverage.
 
 | ID | Scenario | Pass conditions / failure probe | Phase |
 | --- | --- | --- | --- |
@@ -94,6 +96,4 @@ Use the existing published `feat/studio-2.0` branch. Main stays unchanged until 
 
 ## 6. Current status and next action
 
-The research and contracts are in place. `indie-studio-mode` and `indie-game-design` ship as source packages with [router evaluation](../evaluations/studio-mode-phase-2.md) and [design evaluation](../evaluations/game-design-phase-3.md). Fresh-model and client activation coverage for the design package remain open.
-
-Phase 4 adds separate concept and production methods. Installer, runtime and dashboard integration follow in Phase 7.
+The branch contains all eight first-party skills and the installer, migration, reporting, dashboard and release documentation. The [verification record](../evaluations/studio-2.0-release.md) distinguishes actual client checks from simulated provider layouts and lists the remaining release coverage. The release stays in draft review pending that coverage and user review.
