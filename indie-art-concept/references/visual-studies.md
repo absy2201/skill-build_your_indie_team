@@ -1,0 +1,6 @@
+# Visual studies
+
+1. For each accessible reference, identify the particular shape, value structure, edge, rhythm, material, or staging that serves the brief. Explain the intended effect and how to translate that principle into an original design. Ground comparisons in visible details and identify any unavailable reference that matters.
+2. Choose an axis that changes what the player reads. A compact figure with an oversized tool can read as industrious, while a broad figure with an exposed weak spot can read as a fragile blocker. Variations in trim color alone answer a palette question. For a broader brief, vary the visual hierarchy, silhouette, or motion.
+3. For each direction, describe what reads first at the intended distance, what competes with it, and where the idea may break, such as dark scenery, crowding, or a small HUD portrait. Inspect generated or supplied studies at representative scale when available. Use a simple background or silhouette check when that is the part of the design under discussion.
+4. Compare against the same brief. For each concern, identify the visual evidence and a focused revision or check. Preserve intentional features to let production teams distinguish a requirement from a choice they may adapt.

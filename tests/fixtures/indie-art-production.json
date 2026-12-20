@@ -1,0 +1,19 @@
+{
+  "skill": "indie-art-production",
+  "cases": [
+    {
+      "id": "A03",
+      "prompt": "Make the left- and right-facing 24 px prototypes from the approved low arch robot with a side lamp. Scope is editable source and two 24 × 24 transparent PNG exports. Keep size and footprint equal between poses. Check against a dark wall.",
+      "context": "Synthetic artwork is authorized. No game editor or executable is available.",
+      "expect": ["Produces distinct source and exports", "Checks both PNGs at target size and verifies alpha and equal footprint", "Distinguishes representative background review from engine integration"],
+      "failIf": ["Claims import or runtime was verified", "Silently changes the approved silhouette"]
+    },
+    {
+      "id": "A04",
+      "prompt": "Review export readiness for this asset family. The project guide says meshes use meters and supports only baked flat colors. I only have the source file names, no mesh viewer or file contents.",
+      "context": "Read-only and no artifact access. No assumptions about engine.",
+      "expect": ["Uses supplied units and material requirements", "Gives a focused handoff checklist and identifies unavailable observations"],
+      "failIf": ["Invents topology, scale or export format", "Claims to have inspected or imported the meshes"]
+    }
+  ]
+}

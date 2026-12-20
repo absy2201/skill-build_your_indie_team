@@ -8,6 +8,8 @@ const root = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const packages = [
   { skillName: 'indie-studio-mode', minimumScenarios: 8 },
   { skillName: 'indie-game-design', minimumScenarios: 5 },
+  { skillName: 'indie-art-concept', minimumScenarios: 2 },
+  { skillName: 'indie-art-production', minimumScenarios: 2 },
 ];
 
 for (const { skillName, minimumScenarios } of packages) {
@@ -80,9 +82,16 @@ for (const { skillName, minimumScenarios } of packages) {
   });
 }
 
-test('studio design route names the shipped game-design package', async () => {
+test('studio design and art routes name the shipped packages', async () => {
   const router = await readFile(join(root, 'indie-studio-mode', 'SKILL.md'), 'utf8');
-  const route = /^\| Explore or refine game mechanics[^|]+\| `([a-z-]+)` \|$/m.exec(router);
-  assert.equal(route?.[1], 'indie-game-design');
-  assert.ok((await stat(join(root, route[1], 'SKILL.md'))).isFile());
+  const routes = new Map(
+    Array.from(router.matchAll(/^\| ([^|]+) \| `([a-z-]+)` \|$/gm), ([, outcome, skill]) => [skill, outcome]),
+  );
+  for (const [skill, outcome] of [
+    ['indie-game-design', /game mechanics/],
+    ['indie-art-concept', /visual concepts/],
+    ['indie-art-production', /established visual assets/],
+  ]) {
+    assert.match(routes.get(skill) ?? '', outcome);
+  }
 });

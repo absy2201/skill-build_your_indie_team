@@ -1,0 +1,4 @@
+interface:
+  display_name: "Indie Art Production"
+  short_description: "Create, export, and check game visual assets"
+  default_prompt: "Use $indie-art-production to prepare and verify an approved sprite family."
