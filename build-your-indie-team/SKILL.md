@@ -1,6 +1,6 @@
 ---
 name: build-your-indie-team
-description: Design, set up, or direct a local Codex game development studio. Turn a team discussion or written specs into named specialist agents and a pixel-art dashboard for any game engine or toolchain, with setup stored outside the game repository.
+description: Design, set up, or direct a local game development studio for Codex, Claude Code, or Grok Build. Turn a team discussion or written specs into named specialist agents and an animated pixel-art dashboard for any game engine, with setup outside the game repository.
 ---
 
 # Build Your Indie Team
@@ -20,13 +20,13 @@ The default is one Director in the main Codex conversation, two engineers, three
 
 ## Install a local studio
 
-1. Read [setup and routing](references/codex.md). Create a project-specific brief from [the example JSON](assets/studio.example.json). Give it a unique team ID and a friendly name for each worker. Save the brief outside the game repository.
-2. Run the bundled setup script as `node <skill-folder>/scripts/studio.mjs setup <brief.json> <game-project-root>`. It registers the team-prefixed worker files in the personal Codex agent directory and writes the dashboard and Director instructions to separate local team storage. Never install into the game project.
+1. Read [setup and routing](references/codex.md). Create a project-specific brief from [the example JSON](assets/studio.example.json). Give it a unique team ID and a friendly name for each worker. Choose the user's local client. Save the brief outside the game repository.
+2. Run `node <skill-folder>/scripts/studio.mjs setup <brief.json> <game-project-root> --provider <client>`. It registers team-prefixed workers for Codex, Claude Code, or Grok Build Agents Window. Use the manual option to export prompts for other assistants. The dashboard and Director instructions go in separate team storage outside the game project.
 3. Launch the generated dashboard with `node <team-folder>/studio.mjs serve`. If another team is already using that port, pass a different port. Verify that the dashboard shows this team's roles and that the project checkout gained no files from setup. Give the user the dashboard link and the generated `DIRECTOR.md` path.
-4. Start a fresh local Codex thread in the game project so it can discover the roster. Ask the Director to read the generated local instructions. When a smoke test is useful and authorized, run a bounded read-only assignment and report the verification actually performed.
+4. Start a fresh local thread in the game project so the client can discover the roster. Ask the Director to read the generated instructions. When a smoke test is useful and authorized, run a bounded read-only assignment and report the verification actually performed.
 
 ## Direct the work
 
 The main thread is the Director. Open the team instructions for the current project and use the exact registered worker names when delegating. Route only independent work with a clear outcome. Give shared scenes, manifests, and interfaces a single writer. Stage dependent tasks and use isolated worktrees where appropriate for concurrent edits.
 
-Use the reporting commands in `DIRECTOR.md` to record assignments, actual spawn results, blocks, and outcomes on the dashboard. Give QA the acceptance criteria and have it verify the integrated result. The Director integrates and runs the relevant combined project checks. The dashboard shows reported activity, and Codex's subagent panel remains available for native thread activity.
+Use the reporting commands in `DIRECTOR.md` to record assignments, actual spawn results, review, blocks, and outcomes. Give QA the acceptance criteria and have it verify the integrated result. The Director integrates and runs the relevant combined project checks. The dashboard shows reported activity. Use the assistant's agent panel for native thread activity.

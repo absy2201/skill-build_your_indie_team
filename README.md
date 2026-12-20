@@ -1,14 +1,21 @@
 # Build Your Indie Team
 
-Turn a game development brief into a local Codex studio. Choose your departments and specialists through a conversation. Each team gets its own named agents, Director instructions, and a pixel-art dashboard. The same skill works with commercial, open-source, and custom game engines.
+Build a local indie studio with **OpenAI Codex, Claude Code, or Grok Build**. Choose your departments and specialists through a conversation. Each team gets named agents, Director instructions, and an animated pixel-art dashboard with sixteen unique characters. Use it with commercial, open-source, or custom game engines.
 
 The default studio has a Director, Gameplay Engineer, Game Client Engineer, Artist, VFX Artist, Sound Designer and Composer, and QA Specialist. Change the roster to match the project.
 
 ## Install the skill
 
-Clone or download this repository. Copy its inner [`build-your-indie-team`](build-your-indie-team/) folder to your personal Codex skills directory, typically `~/.agents/skills/`. The dashboard runtime requires Node.js 20 or newer. See [Codex skills](https://developers.openai.com/codex/skills).
+Clone or download this repository. Copy its inner [`build-your-indie-team`](build-your-indie-team/) folder to your assistant's personal skills directory. The dashboard runtime requires Node.js 20 or newer.
 
-Start Codex in a target game repository and ask:
+| Client | Personal skills folder | Setup option |
+| --- | --- | --- |
+| [OpenAI Codex](https://developers.openai.com/codex/skills) | `~/.agents/skills/` | `--provider codex` |
+| [Claude Code](https://code.claude.com/docs/en/skills) | `~/.claude/skills/` | `--provider claude` |
+| [Grok Build Agents Window](https://docs.grok.com/build/agents-window/skills) | `~/.agents/skills/` | `--provider grok` |
+| Other assistants | Read the included `SKILL.md` | `--provider manual` |
+
+Start your local assistant in a target game repository and ask:
 
 > Use $build-your-indie-team to set up a studio for this project. Help me choose the departments, roles, and names, then install the team and open its dashboard. Keep the setup outside the game repository.
 
@@ -19,13 +26,13 @@ The skill reviews the project and turns your answers into a team brief. Personal
 Copy [the example brief](build-your-indie-team/assets/studio.example.json), customize it, and keep it outside the game project. From this repository:
 
 ```text
-node build-your-indie-team/scripts/studio.mjs setup PATH_TO_BRIEF.json PATH_TO_GAME_PROJECT
+node build-your-indie-team/scripts/studio.mjs setup PATH_TO_BRIEF.json PATH_TO_GAME_PROJECT --provider codex
 node PATH_TO_GENERATED_TEAM_FOLDER/studio.mjs serve
 ```
 
-Open the localhost link printed by the dashboard command. Pass a port such as `5175` after `serve` to run a second team's dashboard at the same time. Then open a fresh local Codex thread in the game project and ask it to act as Director using the generated `DIRECTOR.md`.
+Open the localhost link printed by the dashboard command. Pass a port such as `5175` after `serve` to run a second team's dashboard at the same time. Then open a fresh local thread in the game project and ask it to act as Director using the generated `DIRECTOR.md`.
 
-The dashboard displays updates reported by the Director using the included commands. It shows departments, named pixel characters, assignments, run history, and optional Codex thread IDs. To inspect native threads or unreported subagent activity, use Codex's subagent panel. [Dashboard reporting details](build-your-indie-team/references/dashboard.md).
+The dashboard displays updates reported by the Director. It shows department rooms, character and monitor animations, assignments, and run history. Use the assistant's native agent panel to inspect unreported thread activity. [Client and model setup](build-your-indie-team/references/codex.md) · [Dashboard reporting](build-your-indie-team/references/dashboard.md).
 
 ## License
 
