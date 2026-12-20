@@ -22,6 +22,8 @@ Start your local assistant in a target game repository and ask:
 The skill reviews the project and turns your answers into a team brief. Personal Codex agent definitions use a team prefix. The local team folder holds the dashboard, run history, and a `DIRECTOR.md` specific to that project. Use a unique team ID for each project. Setup leaves the target game repository untouched.
 Workers receive the project's applicable architecture, content, and verification guidance. They read the current instructions and return the actual check results to the Director.
 
+For debugging, test-driven development, architecture, and review, we recommend [Matt Pocock's skills suite](https://github.com/mattpocock/skills) as an optional companion. The Director and workers use relevant skills when they are available in the local client. [Setup and client notes](build-your-indie-team/references/codex.md#optional-matt-pocock-skills)
+
 ## Run it directly
 
 Copy [the example brief](build-your-indie-team/assets/studio.example.json), customize it, and keep it outside the game project. From this repository:
@@ -38,3 +40,5 @@ The dashboard displays updates reported by the Director. It shows department roo
 ## License
 
 [MIT](LICENSE)
+
+Optional companion [Skills for Real Engineers](https://github.com/mattpocock/skills) by Matt Pocock, copyright © 2026 Matt Pocock, is distributed separately under its [upstream MIT license](https://github.com/mattpocock/skills/blob/main/LICENSE).

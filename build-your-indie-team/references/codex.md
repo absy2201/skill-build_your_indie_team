@@ -19,6 +19,14 @@ Teams default to `%LOCALAPPDATA%/BuildYourIndieTeam/teams` on Windows or `$XDG_D
 
 Start the Director inside the matching project and point it to that team's generated `DIRECTOR.md` so it uses the correct project and roster.
 
+## Optional Matt Pocock skills
+
+[Matt Pocock's skills suite](https://github.com/mattpocock/skills) is recommended for engineering work. Follow its [installation instructions](https://github.com/mattpocock/skills#installation-30-second-setup) for the chosen client. Use a personal install when the client offers one so the game checkout stays untouched. Install only at the user's request.
+
+Use `diagnosing-bugs` for hard defects, `tdd` for test-driven changes, `codebase-design` for module design, and `code-review` for reviewing changes. The Director can name the relevant skill in a delegation brief. Codex workers inherit available skills. Claude Code workers can invoke installed skills on demand. On clients that do not expose a skill directly to workers, give the worker its installed `SKILL.md` path if it can read it. Respect skills reserved for user invocation.
+
+Reuse the project's existing issue tracker, triage labels, and domain docs. Consider `setup-matt-pocock-skills` when the chosen workflow requires configuration the project lacks. Follow the project's rules about keeping that configuration local.
+
 ## Model and effort
 
 Use worker fields under `models.<provider>`, for example `"models": {"codex":{"model":"gpt-6.2-sol","effort":"high"},"claude":{"model":"sonnet","effort":"high"}}`. The top-level worker fields `model` and `effort` remain available for Codex. Use models supported by the chosen account and client. Grok Build requires a specific model ID to specify effort in the generated worker configuration. Set the Director's model and effort in the main thread.

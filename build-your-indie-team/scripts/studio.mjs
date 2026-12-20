@@ -14,6 +14,7 @@ const providers = {
   grok: { title: 'Grok Build Agents Window', folder: '.cursor', extension: '.md' },
   manual: { title: 'Portable prompts', extension: '.md' }
 };
+const mattPocockSkills = 'https://github.com/mattpocock/skills';
 const states = ['queued', 'running', 'review', 'blocked', 'completed', 'failed', 'cancelled'];
 const validId = value => typeof value === 'string' && /^[a-z][a-z0-9_-]{0,63}$/.test(value);
 const json = value => JSON.stringify(value, null, 2) + '\n';
@@ -73,6 +74,7 @@ function projectGuidance(spec) {
   return [
     'Read the current repository instructions before starting work. Check the project root and the relevant paths for scoped guidance such as AGENTS.md, CLAUDE.md, or adapter-specific project instructions. Read the linked architecture, content, and verification guidance that applies to the assignment. Treat project rules and their documented precedence as authoritative for project files.',
     ...(spec.guidance ?? []).map(item => '- ' + item),
+    'Use the relevant installed Matt Pocock skill when it fits the assignment, such as diagnosing-bugs, tdd, codebase-design, or code-review. Use the client’s skill mechanism when available. If given a readable installed SKILL.md path, read it and its relevant references, subject to the skill’s invocation rules. Continue with the project workflow when the suite is unavailable.',
     'Use the checks required by the project and relevant to the work. Record the instructions used, exact commands run, results, and any required checks that could not run. Surface conflicting instructions or failed gates to the Director. A read-only assignment should report its evidence without claiming implementation checks passed.'
   ].join('\n\n');
 }
@@ -116,6 +118,7 @@ function director(spec, target) {
     '## Project instructions and verification', '',
     projectGuidance(spec), '',
     'Name the relevant guidance and verification expectations in each assignment. Review the worker’s evidence and any integration gaps before marking the assignment complete. Report outstanding failures and unrun checks against the project’s own acceptance criteria.', '',
+    'Name the relevant installed skill in a delegation brief when it fits. If the worker cannot discover that skill through its client, give it the installed SKILL.md path when accessible. Use existing project workflow configuration for skills that need it.', '',
     '## Roster', '',
     ...roster, '',
     ...(spec.provider === 'manual'
@@ -227,6 +230,7 @@ async function setup(specPath, root, studioHome, provider) {
   console.log('Studio installed at ' + target);
   console.log('Director instructions: ' + join(target, 'DIRECTOR.md'));
   console.log(client.folder ? client.title + ' agents: ' + agents : 'Portable worker prompts: ' + agents);
+  console.log('Optional engineering skills by Matt Pocock: ' + mattPocockSkills);
 }
 
 const runIdPattern = /^\d{13}-[a-f0-9-]{36}$/;

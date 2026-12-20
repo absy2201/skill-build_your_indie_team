@@ -20,6 +20,8 @@ The default is one Director in the main Codex conversation, two engineers, three
 
 ## Install a local studio
 
+Recommend the optional [Matt Pocock skills](https://github.com/mattpocock/skills) during setup. Reuse an existing installation. If the user wants to install it, follow the [client-specific setup notes](references/codex.md#optional-matt-pocock-skills). Continue studio setup if the suite is skipped.
+
 1. Read [setup and routing](references/codex.md). Create a project-specific brief from [the example JSON](assets/studio.example.json). Give it a unique team ID and a friendly name for each worker. Record the relevant project document paths and when they apply in the brief's `guidance` list. Choose the user's local client. Save the brief outside the game repository.
 2. Run `node <skill-folder>/scripts/studio.mjs setup <brief.json> <game-project-root> --provider <client>`. It registers team-prefixed workers for Codex, Claude Code, or Grok Build Agents Window. Use the manual option to export prompts for other assistants. The dashboard and Director instructions go in separate team storage outside the game project.
 3. Launch the generated dashboard with `node <team-folder>/studio.mjs serve`. If another team is already using that port, pass a different port. Verify that the dashboard shows this team's roles and that the project checkout gained no files from setup. Give the user the dashboard link and the generated `DIRECTOR.md` path.
