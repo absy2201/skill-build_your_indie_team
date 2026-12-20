@@ -15,6 +15,7 @@ const providers = {
   manual: { title: 'Portable prompts', extension: '.md' }
 };
 const mattPocockSkills = 'https://github.com/mattpocock/skills';
+const roomColors = ['violet', 'teal', 'rose', 'blue', 'amber', 'moss', 'plum', 'slate'];
 const states = ['queued', 'running', 'review', 'blocked', 'completed', 'failed', 'cancelled'];
 const validId = value => typeof value === 'string' && /^[a-z][a-z0-9_-]{0,63}$/.test(value);
 const json = value => JSON.stringify(value, null, 2) + '\n';
@@ -41,6 +42,14 @@ function validate(spec) {
       'guidance must be a list of short project document references with their triggers.');
   }
   required(Array.isArray(spec.roles) && spec.roles.length >= 2, 'Include a Director and at least one worker.');
+  if (spec.roomColors !== undefined) {
+    required(spec.roomColors && typeof spec.roomColors === 'object' && !Array.isArray(spec.roomColors),
+      'roomColors must map department names to palette colors.');
+    for (const [department, color] of Object.entries(spec.roomColors)) {
+      required(spec.roles.some(role => role.department === department) && roomColors.includes(color),
+        'Unknown department or room color: ' + department);
+    }
+  }
   const ids = new Set();
   for (const role of spec.roles) {
     required(validId(role.id) && role.id.length <= 32 && !ids.has(role.id), 'Each role needs a unique lowercase id.');
@@ -311,7 +320,7 @@ async function runCommand() {
           const requested = url.searchParams.get('run');
           const run = requested && ids.includes(requested) ? requested : ids[0];
           const recent = await Promise.all(ids.slice(0, 30).map(id => parse(join(runPath(id), 'run.json'))));
-          const payload = json({ project: spec.project, roles: spec.roles.map(({ id, name, title, department, ...role }) => ({ id, name, title, department, ...modelSettings(spec, role) })), recent, run: run ? await readRun(run) : null });
+          const payload = json({ project: spec.project, roomColors: spec.roomColors, roles: spec.roles.map(({ id, name, title, department, ...role }) => ({ id, name, title, department, ...modelSettings(spec, role) })), recent, run: run ? await readRun(run) : null });
           res.writeHead(200, { 'Content-Type': 'application/json' }).end(payload);
         } else if (Object.hasOwn(assets, url.pathname)) {
           const [name, type] = assets[url.pathname];

@@ -1,6 +1,6 @@
 # Build Your Indie Team
 
-Build a local indie studio with **OpenAI Codex, Claude Code, or Grok Build**. Choose your departments and specialists through a conversation. Each team gets named agents, Director instructions, and an animated pixel-art dashboard with sixteen unique characters. Use it with commercial, open-source, or custom game engines.
+Build a local indie studio with **OpenAI Codex, Claude Code, or Grok Build**. Choose your departments and specialists through a conversation. Each team gets named agents and a compact pixel-art floor with color-coded department rooms, animated work states, and 32 distinct characters. Use it with commercial, open-source, or custom game engines.
 
 The default studio has a Director, Gameplay Engineer, Game Client Engineer, Artist, VFX Artist, Sound Designer and Composer, and QA Specialist. Change the roster to match the project.
 

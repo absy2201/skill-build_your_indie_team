@@ -15,14 +15,13 @@
   </header>
   <main>
     <section class="screen-bar" aria-label="Studio controls">
-      <div><div class="eyebrow">STUDIO MONITOR</div><h2>Studio floor</h2></div>
+      <div id="notice" role="status"></div>
       <div class="run-picker"><label for="runs">Run</label><select id="runs"><option value="">Latest run</option></select></div>
     </section>
-    <div id="notice" role="status"></div>
     <section class="board" aria-label="Departments">
       <div id="floor" class="floor"></div>
       <aside class="activity">
-        <header><span class="eyebrow">RUN LOG</span><h2>Activity</h2><p id="run-title"></p></header>
+        <header><h2 id="activity-title">Activity</h2><p id="run-title"></p></header>
         <div id="events"></div>
       </aside>
     </section>

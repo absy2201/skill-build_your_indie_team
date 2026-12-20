@@ -18,23 +18,65 @@ const monitorGlyph = {
   idle: '·', queued: '•••', running: '›_', review: '?',
   blocked: '!', completed: '✓', failed: '×', cancelled: '–'
 };
+const roomColors = ['violet', 'teal', 'rose', 'blue', 'amber', 'moss', 'plum', 'slate'];
+
+function paintDesk(canvas, index) {
+  const ctx = canvas.getContext('2d');
+  const pixel = (color, x, y, w, h) => {
+    ctx.fillStyle = color;
+    ctx.fillRect(x, y, w, h);
+  };
+  pixel('#2b273b', 2, 28, 50, 4);
+  pixel('#252334', 5, 23, 46, 7);
+  pixel('#8d5b53', 6, 25, 43, 3);
+  pixel('#dfac7d', 4, 22, 47, 3);
+  pixel('#f2c89b', 6, 21, 43, 1);
+  pixel('#b88265', 5, 24, 45, 1);
+  pixel('#74515a', 8, 28, 5, 3);
+  pixel('#9c7168', 9, 27, 3, 3);
+  pixel('#74515a', 44, 28, 4, 3);
+  pixel('#9c7168', 44, 27, 3, 3);
+  pixel('#292d41', 31, 8, 19, 13);
+  pixel('#5c687c', 32, 8, 16, 11);
+  pixel('#1d3647', 33, 9, 15, 10);
+  pixel('#78baaa', 34, 10, 1, 2);
+  pixel('#4a857d', 35, 11, 8, 1);
+  pixel('#315e62', 35, 14, 9, 1);
+  pixel('#56647b', 39, 19, 3, 2);
+  pixel('#92808a', 37, 21, 7, 1);
+  pixel('#9b7465', 18, 22, 12, 2);
+  pixel('#e3d3ba', 18, 22, 10, 1);
+  pixel('#f5d285', 5, 20, 4, 3);
+  pixel('#9b654f', 6, 21, 2, 1);
+  if (index % 3 === 0) {
+    pixel('#6c856b', 4, 16, 4, 4);
+    pixel('#94ad78', 5, 15, 2, 3);
+  } else {
+    pixel('#eabd8d', 6, 18, 2, 2);
+  }
+}
 
 function workstation(index, status) {
   const scene = make('div', 'desk-scene');
   scene.dataset.state = status;
   scene.setAttribute('aria-hidden', 'true');
+  const furniture = document.createElement('canvas');
+  furniture.className = 'furniture';
+  furniture.width = 54;
+  furniture.height = 33;
+  paintDesk(furniture, index);
   const person = document.createElement('canvas');
   person.className = 'portrait';
-  person.width = 72;
-  person.height = 86;
+  person.width = 18;
+  person.height = 22;
   const ctx = person.getContext('2d');
   ctx.imageSmoothingEnabled = false;
   if (portraitAtlas.complete && portraitAtlas.naturalWidth) {
-    const slot = index % 16;
-    ctx.drawImage(portraitAtlas, (slot % 8) * 72, Math.floor(slot / 8) * 86, 72, 86, 0, 0, 72, 86);
+    const slot = index % 32;
+    ctx.drawImage(portraitAtlas, (slot % 8) * 18, Math.floor(slot / 8) * 22, 18, 22, 0, 0, 18, 22);
   }
   const monitor = make('span', 'monitor', monitorGlyph[status]);
-  scene.append(person, make('span', 'desk-edge'), monitor);
+  scene.append(furniture, person, monitor);
   return scene;
 }
 
@@ -57,10 +99,11 @@ function render() {
   byId('runs').replaceChildren(new Option('Latest run', ''), ...recent.map(item => new Option(item.title, item.id)));
   byId('runs').value = selectedRun;
   byId('notice').textContent = run ? 'Director-reported progress · updated ' + new Date(events.at(-1)?.at ?? run.started).toLocaleTimeString() : 'Awaiting the first studio run.';
-  const groups = new Map();
+  const groups = [];
   const byRole = Map.groupBy(roles, role => role.department);
   for (const [department, members] of byRole) {
     const room = make('section', 'room');
+    room.dataset.color = snapshot.roomColors?.[department] ?? roomColors[groups.length % roomColors.length];
     const header = make('header');
     header.append(make('h3', '', department), make('span', 'room-count', members.length + (members.length === 1 ? ' desk' : ' desks')));
     const desks = make('div', 'desks');
@@ -73,8 +116,13 @@ function render() {
       desk.type = 'button';
       desk.dataset.role = role.id;
       desk.setAttribute('aria-pressed', String(selectedRole === role.id));
+      desk.title = role.title + ' · ' + statusLabel[value];
+      desk.setAttribute('aria-label', role.name + ', ' + role.title + ', ' + statusLabel[value]);
       const info = make('div', 'desk-copy');
-      info.append(make('span', 'desk-name', role.name), make('span', 'desk-role', role.title), state(value));
+      const signal = state(value);
+      signal.textContent = monitorGlyph[value];
+      signal.setAttribute('aria-hidden', 'true');
+      info.append(signal, make('span', 'desk-name', role.name));
       desk.append(workstation(roles.indexOf(role), value), info);
       desk.addEventListener('click', () => {
         selectedRole = selectedRole === role.id ? '' : role.id;
@@ -85,13 +133,16 @@ function render() {
       });
       desks.append(desk);
     }
-    room.append(header, desks);
-    groups.set(department, room);
+    const decor = make('div', 'room-decor');
+    decor.setAttribute('aria-hidden', 'true');
+    room.append(header, decor, desks);
+    groups.push(room);
   }
-  byId('floor').replaceChildren(...groups.values());
+  byId('floor').replaceChildren(...groups);
 
   const role = roles.find(item => item.id === selectedRole);
-  byId('run-title').textContent = [run?.title, role?.name].filter(Boolean).join(' · ');
+  byId('activity-title').textContent = role?.name ?? 'Activity';
+  byId('run-title').textContent = [role?.title, run?.title].filter(Boolean).join(' · ');
   const filtered = events.filter(item => !role || item.role === role.id).slice().reverse();
   const log = byId('events');
   log.replaceChildren();
