@@ -151,6 +151,8 @@ select, input, textarea { color: inherit; background: #171c2a; border: 1px solid
 #worker-settings, dialog form { display: grid; gap: 5px; font-size: 11px; }
 #worker-registration { margin: 0 0 7px; font-family: ui-monospace, monospace; }
 #director-preferences { margin: 0 0 4px; }
+#worker-model-source { margin: 0 0 4px; color: var(--muted); }
+#worker-settings select, #worker-custom-model { min-width: 0; width: 100%; }
 #worker-settings[hidden] { display: none; }
 #worker-settings button { justify-self: start; margin: 3px 0; }
 #archive-worker { margin-top: 5px; color: #f1bbb7; }

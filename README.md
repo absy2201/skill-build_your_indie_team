@@ -75,6 +75,17 @@ The dashboard displays updates reported by the Director. It shows department roo
 
 Add or remove workers during the project from the floor. Removed workers keep their run history and can be restored. Select a worker to set its model and reasoning effort for future assignments. [Roster controls and CLI](build-your-indie-team/references/dashboard.md#change-the-roster)
 
+## Update an installed studio
+
+Run the latest copy of the skill again for the same game project. It checks for an existing studio and offers to refresh the runner and dashboard when files differ. The update keeps your roster, model selections, Director instructions, and run history. It backs up the files it replaces.
+
+```text
+node build-your-indie-team/scripts/studio.mjs check PATH_TO_GAME_PROJECT [TEAMS_DIRECTORY]
+node build-your-indie-team/scripts/studio.mjs update PATH_TO_GAME_PROJECT PATH_TO_GENERATED_TEAM_FOLDER
+```
+
+Use the team path printed by `check`. Pass `TEAMS_DIRECTORY` if you chose a custom parent folder during setup. Restart the dashboard after applying an update.
+
 ## Contribute
 
 Fork the repository and open a pull request against `main`. Bug reports, documentation, client support, and dashboard improvements are welcome. [Fork this repository](https://github.com/absy2201/skill-build_your_indie_team/fork) · [Open an issue](https://github.com/absy2201/skill-build_your_indie_team/issues/new) · [Contribution guide](CONTRIBUTING.md)

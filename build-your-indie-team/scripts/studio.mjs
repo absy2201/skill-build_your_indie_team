@@ -1,10 +1,9 @@
 import { createServer } from 'node:http';
-import { mkdir, readFile, readdir, rename, unlink, writeFile } from 'node:fs/promises';
+import { lstat, mkdir, readFile, readdir, realpath, rename, unlink, writeFile } from 'node:fs/promises';
 import { dirname, isAbsolute, join, relative, resolve, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { randomUUID } from 'node:crypto';
 import { homedir } from 'node:os';
-import { realpath } from 'node:fs/promises';
 
 const source = dirname(fileURLToPath(import.meta.url));
 const [command, ...args] = process.argv.slice(2);
@@ -17,6 +16,8 @@ const providers = {
 const mattPocockSkills = 'https://github.com/mattpocock/skills';
 const roomColors = ['violet', 'teal', 'rose', 'blue', 'amber', 'moss', 'plum', 'slate'];
 const states = ['queued', 'running', 'review', 'blocked', 'completed', 'failed', 'cancelled'];
+const runtimeFiles = ['studio.mjs', 'dashboard/index.html', 'dashboard/style.css', 'dashboard/floor.js',
+  'dashboard/residents.png', 'dashboard/workstation.webp'];
 const validId = value => typeof value === 'string' && /^[a-z][a-z0-9_-]{0,63}$/.test(value);
 const json = value => JSON.stringify(value, null, 2) + '\n';
 const parse = async path => JSON.parse(await readFile(path, 'utf8'));
@@ -24,8 +25,8 @@ const required = (value, message) => { if (!value) throw new Error(message); };
 const isText = (value, max = 200) => typeof value === 'string' && value.trim() && value.length <= max;
 const toml = value => JSON.stringify(value);
 
-async function optional(path) {
-  try { return await readFile(path, 'utf8'); }
+async function optional(path, encoding = 'utf8') {
+  try { return await readFile(path, encoding); }
   catch (error) { if (error.code !== 'ENOENT') throw error; return null; }
 }
 
@@ -73,7 +74,7 @@ function validate(spec) {
 
 function effortOptions(provider) {
   const levels = ['low', 'medium', 'high', 'xhigh', 'max'];
-  return provider === 'codex' ? ['none', 'minimal', ...levels] : levels;
+  return provider === 'codex' ? ['none', 'minimal', ...levels, 'ultra', 'persistent'] : levels;
 }
 
 function agentName(spec, role) {
@@ -85,11 +86,82 @@ function modelSettings(spec, role) {
   return role.models?.[spec.provider] ?? (spec.provider === 'codex' ? { model: role.model, effort: role.effort } : {});
 }
 
+function clientDirectory(provider) {
+  const client = providers[provider];
+  return resolve((client.override && process.env[client.override]) || join(homedir(), client.folder));
+}
+
 function agentDirectory(provider, target) {
   const client = providers[provider];
   return client.folder
-    ? resolve((client.override && process.env[client.override]) || join(homedir(), client.folder), 'agents')
+    ? join(clientDirectory(provider), 'agents')
     : join(target, 'roles');
+}
+
+function modelChoices(entries) {
+  const models = new Map();
+  for (const { id, label, efforts } of entries) {
+    if (!isText(id) || /[\r\n]/.test(id) || id === 'inherit' || models.has(id)) continue;
+    models.set(id, { id, label: isText(label) ? label : id, efforts });
+  }
+  return [...models.values()];
+}
+
+async function codexModels() {
+  const home = clientDirectory('codex');
+  const files = (await entries(home)).filter(name => /^models_cache(?:\.[\w-]+)?\.json$/.test(name));
+  const caches = await Promise.all(files.map(name => parse(join(home, name)).catch(() => null)));
+  caches.sort((a, b) => (Date.parse(b?.fetched_at) || 0) - (Date.parse(a?.fetched_at) || 0));
+  for (const cache of caches) {
+    if (!Array.isArray(cache?.models)) continue;
+    const models = modelChoices(cache.models.filter(model => model?.visibility === 'list').map(model => ({
+      id: model.slug,
+      label: model.display_name,
+      efforts: Array.isArray(model.supported_reasoning_levels)
+        ? model.supported_reasoning_levels.map(level => level?.effort).filter(value => effortOptions('codex').includes(value))
+        : undefined
+    })));
+    if (models.length) return models;
+  }
+  return [];
+}
+
+async function claudeModels(projectRoot) {
+  const project = join(projectRoot, '.claude');
+  const files = [join(clientDirectory('claude'), 'settings.json'), join(project, 'settings.json'), join(project, 'settings.local.json')];
+  const settings = await Promise.all(files.map(file => parse(file).catch(() => null)));
+  const allowed = settings.flatMap(item => Array.isArray(item?.availableModels) ? item.availableModels : []);
+  const aliases = new Map([['opus', 'Claude Opus'], ['sonnet', 'Claude Sonnet'], ['haiku', 'Claude Haiku']]);
+  const configured = process.env.ANTHROPIC_MODEL || settings.findLast(item => isText(item?.model))?.model;
+  return modelChoices((allowed.length ? allowed : [...aliases.keys(), configured]).map(id => ({ id, label: aliases.get(id) })));
+}
+
+async function grokModels() {
+  const key = process.env.CURSOR_API_KEY;
+  if (key) {
+    const result = await fetch('https://api.cursor.com/v1/models', {
+      headers: { Authorization: 'Bearer ' + key }, redirect: 'error', signal: AbortSignal.timeout(2500)
+    }).then(response => response.ok ? response.json() : null).catch(() => null);
+    if (Array.isArray(result?.items)) {
+      return { source: 'account', models: modelChoices(result.items.filter(Boolean).map(model => ({
+        id: model.id,
+        label: model.displayName,
+        efforts: (model.parameters?.find(param => param.id === 'effort')?.values ?? [])
+          .map(option => option.value).filter(value => effortOptions('grok').includes(value))
+      }))) };
+    }
+  }
+  return { source: 'defaults', models: modelChoices([
+    { id: 'grok-4.7', label: 'Grok 4.7' }, { id: 'grok-4.6', label: 'Grok 4.6' },
+    { id: 'grok-4.5', label: 'Grok 4.5' }, { id: 'composer-2.5', label: 'Composer 2.5' }
+  ]) };
+}
+
+async function modelCatalog(spec) {
+  if (spec.provider === 'codex') return { source: 'local', models: await codexModels() };
+  if (spec.provider === 'claude') return { source: 'local', models: await claudeModels(spec.projectRoot) };
+  if (spec.provider === 'grok') return grokModels();
+  return { models: [] };
 }
 
 function projectGuidance(spec) {
@@ -198,14 +270,79 @@ async function agentDefinitions(directory, extension) {
   }));
 }
 
+function teamsDirectory(studioHome) {
+  const data = process.env.LOCALAPPDATA ?? process.env.XDG_DATA_HOME ?? join(homedir(), '.local', 'share');
+  return resolve(studioHome ?? join(data, 'BuildYourIndieTeam', 'teams'));
+}
+
+async function runtimeChanges(target, root) {
+  const files = await Promise.all(runtimeFiles.map(async name => {
+    const path = join(target, name);
+    await rejectProjectPath(dirname(path), root);
+    const info = await lstat(path).catch(error => { if (error.code === 'ENOENT') return null; throw error; });
+    required(!info || info.isFile(), 'Expected a regular studio file: ' + path);
+    const before = await optional(path, null);
+    const after = await readFile(join(source, name));
+    return { name, path, before, after };
+  }));
+  return files.filter(({ before, after }) => !before?.equals(after));
+}
+
+async function installedStudio(target, root) {
+  const spec = await parse(join(target, 'studio.json')).catch(error => { if (error.code === 'ENOENT') return null; throw error; });
+  if (!isText(spec?.projectRoot, 32768)) return null;
+  const project = await realpath(spec.projectRoot).catch(error => { if (error.code === 'ENOENT') return null; throw error; });
+  return project && relative(root, project) === '' ? spec : null;
+}
+
+async function checkStudios(projectRoot, studioHome) {
+  const root = await realpath(projectRoot);
+  const home = teamsDirectory(studioHome);
+  const studios = [];
+  for (const name of (await entries(home)).sort().filter(validId)) {
+    const target = join(home, name);
+    if (!(await lstat(target)).isDirectory()) continue;
+    const spec = await installedStudio(target, root);
+    if (!spec) continue;
+    const changes = await runtimeChanges(target, root);
+    studios.push({ team: spec.team, provider: spec.provider ?? 'codex', path: target,
+      changes: changes.map(({ name }) => name) });
+  }
+  console.log(json(studios).trimEnd());
+}
+
+async function updateStudio(projectRoot, teamFolder) {
+  const root = await realpath(projectRoot);
+  const target = await realpath(teamFolder);
+  await rejectProjectPath(target, root);
+  required(await installedStudio(target, root), 'Choose an installed studio for this project.');
+  const changes = await runtimeChanges(target, root);
+  if (!changes.length) {
+    console.log('Studio is up to date: ' + target);
+    return;
+  }
+
+  const backup = join(target, 'runtime-backups', new Date().toISOString().replaceAll(':', '-') + '-' + randomUUID());
+  for (const { name, before } of changes) {
+    if (!before) continue;
+    const path = join(backup, name);
+    await rejectProjectPath(dirname(path), root);
+    await mkdir(dirname(path), { recursive: true });
+    await writeFile(path, before, { flag: 'wx' });
+  }
+  await applyChanges(changes.map(({ path, before, after }) => [path, before, after]), path => optional(path, null));
+  console.log('Updated studio runtime: ' + changes.map(({ name }) => name).join(', '));
+  if (changes.some(({ before }) => before)) console.log('Previous files: ' + backup);
+  console.log('Restart the studio dashboard to use the updated runtime.');
+}
+
 async function setup(specPath, root, studioHome, provider) {
   const spec = await parse(resolve(specPath));
   spec.provider = provider ?? spec.provider ?? 'codex';
   required(Object.hasOwn(providers, spec.provider), 'Use codex, claude, grok, or manual as the provider.');
   validate(spec);
   spec.projectRoot = await realpath(root);
-  const defaultHome = process.env.LOCALAPPDATA ?? process.env.XDG_DATA_HOME ?? join(homedir(), '.local', 'share');
-  const target = resolve(studioHome ?? join(defaultHome, 'BuildYourIndieTeam', 'teams'), spec.team);
+  const target = join(teamsDirectory(studioHome), spec.team);
   const client = providers[spec.provider];
   const agents = agentDirectory(spec.provider, target);
   for (const directory of [target, agents]) {
@@ -232,15 +369,8 @@ async function setup(specPath, root, studioHome, provider) {
     required(prior === null || prior === agent(spec, role), 'Existing agent needs review before replacing: ' + path);
     files.set(path, agent(spec, role));
   }
-  for (const [path, data] of Object.entries({
-    'studio.json': json(spec), 'DIRECTOR.md': director(spec, target),
-    'studio.mjs': await readFile(fileURLToPath(import.meta.url)),
-    'dashboard/index.html': await readFile(join(source, 'dashboard/index.html')),
-    'dashboard/style.css': await readFile(join(source, 'dashboard/style.css')),
-    'dashboard/floor.js': await readFile(join(source, 'dashboard/floor.js')),
-    'dashboard/residents.png': await readFile(join(source, 'dashboard/residents.png')),
-    'dashboard/workstation.webp': await readFile(join(source, 'dashboard/workstation.webp'))
-  })) {
+  const runtime = await Promise.all(runtimeFiles.map(async name => [name, await readFile(join(source, name))]));
+  for (const [path, data] of [['studio.json', json(spec)], ['DIRECTOR.md', director(spec, target)], ...runtime]) {
     const full = join(target, path);
     const prior = await readFile(full).catch(error => { if (error.code === 'ENOENT') return null; throw error; });
     required(prior === null || prior.equals(Buffer.from(data)), 'Existing studio file needs review before replacing: ' + full);
@@ -278,12 +408,13 @@ async function record(id, values) {
   await atomic(join(runPath(id), order + '-' + randomUUID() + '.json'), json({ ...values, at: new Date(time).toISOString() }));
 }
 
-async function applyChanges(changes) {
+async function applyChanges(changes, read = optional) {
+  const same = (a, b) => Buffer.isBuffer(a) && Buffer.isBuffer(b) ? a.equals(b) : a === b;
   const applied = [];
   try {
     for (const [file, before, after] of changes) {
-      if (before === after) continue;
-      required(await optional(file) === before, 'A studio file changed during the update. Reload and review it.');
+      if (same(before, after)) continue;
+      required(same(await read(file), before), 'A studio file changed during the update. Reload and review it.');
       if (after === null) await unlink(file);
       else if (before === null) {
         await mkdir(dirname(file), { recursive: true });
@@ -293,7 +424,7 @@ async function applyChanges(changes) {
     }
   } catch (error) {
     for (const [file, before, after] of applied.reverse()) {
-      if (await optional(file) !== after) continue;
+      if (!same(await read(file), after)) continue;
       if (before === null) await unlink(file);
       else await atomic(file, before);
     }
@@ -401,6 +532,14 @@ async function requestJson(request) {
 }
 
 async function runCommand() {
+  if (command === 'check') {
+    required(args.length >= 1 && args.length <= 2, 'Usage: studio.mjs check PROJECT_ROOT [TEAM_HOME]');
+    return checkStudios(args[0], args[1]);
+  }
+  if (command === 'update') {
+    required(args.length === 2, 'Usage: studio.mjs update PROJECT_ROOT TEAM_FOLDER');
+    return updateStudio(args[0], args[1]);
+  }
   if (command === 'setup') {
     required(args[0] && args[1], 'Usage: studio.mjs setup SPEC.json PROJECT_ROOT [TEAM_HOME]');
     const extra = args.slice(2);
@@ -409,7 +548,7 @@ async function runCommand() {
     required((providerIndex < 0 || provider) && extra.length <= 1 && !extra[0]?.startsWith('--'), 'Usage: studio.mjs setup SPEC.json PROJECT_ROOT [TEAM_HOME] [--provider codex|claude|grok|manual]');
     return setup(args[0], resolve(args[1]), extra[0], provider);
   }
-  required(['start', 'mark', 'finish', 'serve', 'worker'].includes(command), 'Commands: setup, start, mark, finish, serve, worker');
+  required(['start', 'mark', 'finish', 'serve', 'worker'].includes(command), 'Commands: check, setup, update, start, mark, finish, serve, worker');
   const spec = await parse(join(source, 'studio.json'));
   spec.provider ??= 'codex';
   validate(spec);
@@ -455,6 +594,15 @@ async function runCommand() {
       '/residents.png': ['residents.png', 'image/png'],
       '/workstation.webp': ['workstation.webp', 'image/webp']
     };
+    let catalog;
+    let catalogExpires = 0;
+    function getCatalog() {
+      if (Date.now() >= catalogExpires) {
+        catalogExpires = Date.now() + 60_000;
+        catalog = modelCatalog(spec).catch(() => ({ models: [] }));
+      }
+      return catalog;
+    }
     const server = createServer(async (req, res) => {
       try {
         res.setHeader('Cache-Control', 'no-store');
@@ -489,7 +637,9 @@ async function runCommand() {
           const payload = json({
             project: current.project,
             provider: current.provider,
+            client: providers[current.provider]?.title,
             efforts: providers[current.provider]?.folder ? effortOptions(current.provider) : [],
+            modelCatalog: await getCatalog(),
             roomColors: current.roomColors,
             roles: current.roles.map(role => {
               const { id, name, title, department, archived } = role;

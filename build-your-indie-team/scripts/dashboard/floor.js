@@ -173,6 +173,32 @@ function render() {
   }
 }
 
+const customModelOption = '\n';
+let displayedCatalog = '';
+
+function selectedModel() {
+  const model = byId('worker-model').value;
+  return model === customModelOption ? byId('worker-custom-model').value.trim() : model;
+}
+
+function renderModelEffort(value, preserveSaved = false) {
+  const model = selectedModel();
+  const custom = byId('worker-model').value === customModelOption;
+  const input = byId('worker-custom-model');
+  input.hidden = input.disabled = !custom;
+  input.required = custom;
+  input.labels[0].hidden = !custom;
+
+  const effort = byId('worker-effort');
+  const needsModel = snapshot.provider === 'grok' && selectedRole !== 'director' && (!model || model === 'inherit' || model.includes('['));
+  const models = snapshot.modelCatalog?.models ?? [];
+  const efforts = needsModel ? [] : [...(models.find(option => option.id === model)?.efforts ?? snapshot.efforts)];
+  if (preserveSaved && value && !efforts.includes(value)) efforts.push(value);
+  effort.disabled = !efforts.length;
+  effort.replaceChildren(new Option('Inherit or model default', ''), ...efforts.map(level => new Option(level, level)));
+  effort.value = efforts.includes(value) ? value : '';
+}
+
 function renderRosterControls(role) {
   const controls = byId('worker-controls');
   const director = role?.id === 'director';
@@ -185,13 +211,30 @@ function renderRosterControls(role) {
   registration.hidden = !role?.registeredName;
   registration.textContent = role?.registeredName ? 'Agent ID: ' + role.registeredName : '';
   const key = controls.hidden || settings.hidden ? '' : role.id + ':' + snapshot.provider;
-  if (key && key !== settingsRole) {
-    byId('worker-model').value = role.model ?? '';
-    const effort = byId('worker-effort');
-    effort.replaceChildren(new Option('Inherit or model default', ''), ...snapshot.efforts.map(value => new Option(value, value)));
-    effort.value = role.effort ?? '';
+  const catalog = JSON.stringify(snapshot.modelCatalog);
+  if (key && (key !== settingsRole || catalog !== displayedCatalog)) {
+    const model = byId('worker-model');
+    const custom = byId('worker-custom-model');
+    const sameRole = key === settingsRole;
+    const value = sameRole ? selectedModel() : role.model ?? '';
+    const effort = sameRole ? byId('worker-effort').value : role.effort ?? '';
+    const editingCustom = sameRole && model.value === customModelOption;
+    const models = snapshot.modelCatalog?.models ?? [];
+    const savedModel = value && value !== 'inherit' && !models.some(option => option.id === value);
+    model.replaceChildren(new Option('Inherit or client default', ''),
+      ...models.map(option => new Option(option.label, option.id)), new Option('Custom model ID…', customModelOption));
+    if (role.model === 'inherit') model.add(new Option('Inherit from parent', 'inherit'), 1);
+    custom.value = editingCustom || savedModel ? value : '';
+    model.value = editingCustom || savedModel ? customModelOption : value;
+    byId('worker-model-label').textContent = snapshot.client ? snapshot.client + ' model' : 'Model';
+    const note = byId('worker-model-source');
+    note.textContent = !models.length ? 'Open your client to load its model list, or choose Custom model ID.'
+      : snapshot.modelCatalog.source === 'defaults' ? 'Common models. Availability depends on your Grok Build plan.' : '';
+    note.hidden = !note.textContent;
+    renderModelEffort(effort, true);
   }
   settingsRole = key;
+  displayedCatalog = catalog;
 
   const former = snapshot.roles.filter(item => item.archived);
   byId('archive').hidden = !former.length;
@@ -262,12 +305,17 @@ byId('archive-worker').addEventListener('click', () => {
   if (!role || !window.confirm('Remove ' + role.name + ' from future assignments? Their activity will stay in the run history.')) return;
   changeRoster({ action: 'archive', id: role.id }, 'Removed ' + role.name + ' from the active team.');
 });
+byId('worker-model').addEventListener('change', () => {
+  renderModelEffort(byId('worker-effort').value);
+  if (byId('worker-model').value === customModelOption) byId('worker-custom-model').focus();
+});
+byId('worker-custom-model').addEventListener('input', () => renderModelEffort(byId('worker-effort').value));
 byId('worker-settings').addEventListener('submit', event => {
   event.preventDefault();
   changeRoster({
     action: 'model',
     id: selectedRole,
-    model: byId('worker-model').value.trim(),
+    model: selectedModel(),
     effort: byId('worker-effort').value
   }, selectedRole === 'director'
     ? 'Preferences saved. Use the chat’s model controls to apply them.'
