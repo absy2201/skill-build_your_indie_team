@@ -6,7 +6,13 @@ The default studio has a Director, Gameplay Engineer, Game Client Engineer, Arti
 
 ## Install the skill
 
-Clone or download this repository. Copy its inner [`build-your-indie-team`](build-your-indie-team/) folder to your assistant's personal skills directory. The dashboard runtime requires Node.js 20 or newer.
+The skill and dashboard are available under the [MIT license](LICENSE). You can [download the ZIP](https://github.com/absy2201/skill-build_your_indie_team/archive/refs/heads/main.zip) without a GitHub account. Extract it, or clone the repository if you have Git.
+
+```bash
+git clone https://github.com/absy2201/skill-build_your_indie_team.git
+```
+
+Inside the extract or clone, copy the entire [`build-your-indie-team`](build-your-indie-team/) folder into your assistant's personal skills directory. Include the bundled scripts and dashboard assets. Node.js 20 or newer runs the setup commands and dashboard.
 
 | Client | Personal skills folder | Setup option |
 | --- | --- | --- |
@@ -15,7 +21,30 @@ Clone or download this repository. Copy its inner [`build-your-indie-team`](buil
 | [Grok Build Agents Window](https://docs.grok.com/build/agents-window/skills) | `~/.agents/skills/` | `--provider grok` |
 | Other assistants | Read the included `SKILL.md` | `--provider manual` |
 
-Start your local assistant in a target game repository and ask:
+For Codex and Grok Build Agents Window, use one of these commands from the extracted or cloned repository. For Claude Code, replace `.agents/skills` with `.claude/skills`.
+
+<details>
+<summary>Windows PowerShell</summary>
+
+```powershell
+$skillsDir = Join-Path $HOME '.agents/skills'
+New-Item -ItemType Directory -Path $skillsDir -Force | Out-Null
+Copy-Item -LiteralPath '.\build-your-indie-team' -Destination $skillsDir -Recurse
+```
+
+</details>
+
+<details>
+<summary>macOS or Linux</summary>
+
+```bash
+mkdir -p ~/.agents/skills
+cp -R ./build-your-indie-team ~/.agents/skills/
+```
+
+</details>
+
+Start a fresh local assistant session in the game repository and ask for the skill by name.
 
 > Use $build-your-indie-team to set up a studio for this project. Help me choose the departments, roles, and names, then install the team and open its dashboard. Keep the setup outside the game repository.
 
@@ -45,6 +74,10 @@ node PATH_TO_GENERATED_TEAM_FOLDER/studio.mjs serve
 The dashboard displays updates reported by the Director. It shows department rooms, character and monitor animations, assignments, and run history. Use the assistant's native agent panel to inspect unreported thread activity. [Client and model setup](build-your-indie-team/references/codex.md) · [Dashboard reporting](build-your-indie-team/references/dashboard.md).
 
 Add or remove workers during the project from the floor. Removed workers keep their run history and can be restored. Select a worker to set its model and reasoning effort for future assignments. [Roster controls and CLI](build-your-indie-team/references/dashboard.md#change-the-roster)
+
+## Contribute
+
+Fork the repository and open a pull request against `main`. Bug reports, documentation, client support, and dashboard improvements are welcome. [Fork this repository](https://github.com/absy2201/skill-build_your_indie_team/fork) · [Open an issue](https://github.com/absy2201/skill-build_your_indie_team/issues/new) · [Contribution guide](CONTRIBUTING.md)
 
 ## License
 
