@@ -29,8 +29,11 @@
           <p id="worker-registration" hidden></p>
           <form id="worker-settings" hidden>
             <p id="director-preferences" hidden>These are saved preferences. Set the active Director model and effort in your chat’s model controls.</p>
-            <label for="worker-model">Model ID</label>
-            <input id="worker-model" maxlength="200" autocomplete="off" placeholder="Inherit">
+            <label id="worker-model-label" for="worker-model">Model</label>
+            <select id="worker-model" aria-describedby="worker-model-source"></select>
+            <p id="worker-model-source" hidden></p>
+            <label for="worker-custom-model" hidden>Custom model ID</label>
+            <input id="worker-custom-model" maxlength="200" autocomplete="off" hidden disabled>
             <label for="worker-effort">Reasoning effort</label>
             <select id="worker-effort"></select>
             <button type="submit">Save settings</button>

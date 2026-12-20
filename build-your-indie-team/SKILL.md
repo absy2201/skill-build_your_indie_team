@@ -1,9 +1,17 @@
 ---
 name: build-your-indie-team
-description: Design, set up, or direct a local game development studio for Codex, Claude Code, or Grok Build. Turn a team discussion or written specs into named specialist agents and an animated pixel-art dashboard for any game engine, with setup outside the game repository.
+description: Design, install, update, or direct a local game development studio for Codex, Claude Code, or Grok Build. Turn a team discussion or written specs into named specialist agents and an animated pixel-art dashboard for any game engine, with setup outside the game repository.
 ---
 
 # Build Your Indie Team
+
+## Check for an installed studio
+
+When invoked for a project, resolve its checkout and run `node <skill-folder>/scripts/studio.mjs check <game-project-root>` before drafting a brief. Include the optional teams directory if the user installed there. The command lists matching studios, their providers, and the runtime files that differ from this copy of the skill.
+
+- If a studio exists, reuse it. If several match, use the studio that matches the request or ask which one to use if the choice remains ambiguous.
+- If runtime files differ, summarize the available update. Apply it when the user has asked to update, or offer the update when they invoked the skill for another reason. Run `node <skill-folder>/scripts/studio.mjs update <game-project-root> <team-folder>`, then restart that studio's dashboard if it's running and rerun `check`. This refreshes the runner and dashboard and saves copies of replaced files. The existing studio brief, Director instructions, worker definitions, and run history are preserved.
+- Apply requested roster or model changes through the [installed team controls](references/dashboard.md#change-the-roster). Start the design and install steps below if the project has no matching studio or the user asks to create another one.
 
 ## Design the team
 
@@ -13,7 +21,7 @@ Use the [studio roles](references/roles.md) as a starting point. Ask a short rou
 
 - Which project is this for, and what kind of work should the team handle?
 - Which departments or specialists do you want? Should any roles be split, combined, added, or left out?
-- Do you have preferred names or model and reasoning choices, or should the Director suggest them?
+- Do you have preferred names for the workers? Let the client choose model defaults unless the user requests an override. The dashboard has a model dropdown for the team's client.
 - What build, test, editor, and asset tools does each role need? Confirm anything that cannot be inferred from project files.
 
 The default is one Director in the main Codex conversation, two engineers, three content specialists, and one QA specialist. The user's requested organization controls the roster. Make a worker responsible for its real project surface and give it an observable handoff.
